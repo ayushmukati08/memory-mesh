@@ -2,6 +2,8 @@
 
 **MemoryMesh** (`SNH-AI-03`) is a structured, temporal, provenance-tracked AI memory engine built with Flask, SQLite, NetworkX, FAISS, Sentence Transformers, Gemini API (`google-genai`), and a React + Tailwind CSS + React Flow frontend.
 
+> **Live Demo Runbook:** See [DEMO_GUIDE.md](DEMO_GUIDE.md) for simplified startup scripts, Project Atlas database initialization, the 13-step live demonstration script, fallback procedures, and reset steps.
+
 ## Architecture Overview
 
 - **Authoritative Store (`SQLite`)**: Stores `entities`, `sources`, `memories`, `memory_relations`, `memory_operations`, `memory_conflicts`, and `retrieval_logs`. Historical facts are never overwritten or deleted.

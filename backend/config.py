@@ -99,6 +99,8 @@ class Config:
         faiss_path.mkdir(parents=True, exist_ok=True)
 
         gemini_api_key = overrides.get("gemini_api_key") if "gemini_api_key" in overrides else os.getenv("GEMINI_API_KEY", "").strip()
+        if os.getenv("MEMORYMESH_DISABLE_GEMINI", "").strip().lower() in {"1", "true", "yes"}:
+            gemini_api_key = ""
         gemini_model = (overrides.get("gemini_model") or os.getenv("GEMINI_MODEL", "gemini-3.6-flash")).strip() or "gemini-3.6-flash"
         raw_thinking = (
             overrides["gemini_thinking_level"]
