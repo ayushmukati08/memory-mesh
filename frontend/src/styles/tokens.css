@@ -1,0 +1,68 @@
+/* MemoryMesh Design System Tokens */
+:root {
+  color-scheme: dark;
+
+  /* Typography */
+  --mm-font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+  --mm-font-mono: ui-monospace, "JetBrains Mono", "SFMono-Regular", Menlo, Monaco, Consolas, monospace;
+
+  /* Surface hierarchy (Restrained Graphite / Obsidian) */
+  --mm-bg-canvas: #090a0f;
+  --mm-bg-sidebar: #0d0f15;
+  --mm-bg-header: rgb(13 15 21 / 0.88);
+  --mm-bg-surface: #12151d;
+  --mm-bg-surface-2: #171b26;
+  --mm-bg-elevated: #1c212f;
+  --mm-bg-hover: #1f2535;
+  --mm-bg-input: #0b0d13;
+
+  /* Borders (meets WCAG 1.4.11 3:1 boundary contrast on interactive controls) */
+  --mm-border-subtle: #202534;
+  --mm-border-control: #32394f;
+  --mm-border-strong: #46506e;
+
+  /* Text hierarchy */
+  --mm-text-primary: #f1f4f9;
+  --mm-text-secondary: #b6c0d4;
+  --mm-text-muted: #8a94aa;
+
+  /* Accent (Crisp Steel-Sky) */
+  --mm-accent: #5ea2ff;
+  --mm-accent-strong: #3b82f6;
+  --mm-accent-hover: #4f92ff;
+  --mm-accent-text: #07101f;
+  --mm-accent-soft: rgb(94 162 255 / 0.14);
+  --mm-accent-border: rgb(94 162 255 / 0.42);
+
+  /* Semantic Status Tokens */
+  --mm-success: #34d399;
+  --mm-success-bg: rgb(16 185 129 / 0.12);
+  --mm-success-border: rgb(52 211 153 / 0.36);
+
+  --mm-warning: #fbbf24;
+  --mm-warning-bg: rgb(245 158 11 / 0.12);
+  --mm-warning-border: rgb(251 191 36 / 0.38);
+
+  --mm-danger: #fb7185;
+  --mm-danger-bg: rgb(244 63 94 / 0.13);
+  --mm-danger-border: rgb(251 113 133 / 0.38);
+
+  --mm-info: #a78bfa;
+  --mm-info-bg: rgb(167 139 250 / 0.13);
+  --mm-info-border: rgb(167 139 250 / 0.36);
+
+  --mm-teal: #2dd4bf;
+  --mm-teal-bg: rgb(45 212 191 / 0.12);
+  --mm-teal-border: rgb(45 212 191 / 0.36);
+
+  --mm-neutral-bg: rgb(148 163 184 / 0.12);
+  --mm-neutral-border: rgb(148 163 184 / 0.3);
+
+  /* Elevation & Radii */
+  --mm-radius-sm: 6px;
+  --mm-radius-md: 10px;
+  --mm-radius-lg: 12px;
+  --mm-radius-xl: 14px;
+  --mm-shadow-panel: 0 1px 2px rgb(0 0 0 / 0.45), 0 0 0 1px var(--mm-border-subtle);
+  --mm-shadow-modal: 0 24px 60px rgb(0 0 0 / 0.72), 0 0 0 1px var(--mm-border-control);
+}
