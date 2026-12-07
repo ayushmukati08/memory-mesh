@@ -99,11 +99,13 @@ def send_conversation_message(conversation_id: str):
     except ValueError as exc:
         return jsonify({"error": str(exc)}), 400
 
+    prior_messages = [m.model_dump() for m in repo.list_chat_messages(conversation_id)]
     try:
         result = retrieval_service.answer_question(
             question=question,
             as_of=as_of,
             context=context,
+            conversation_history=prior_messages,
         )
     except ValueError as exc:
         return jsonify({"error": str(exc)}), 400

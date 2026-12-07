@@ -1,68 +1,56 @@
-/* MemoryMesh Design System Tokens */
+/* MemoryMesh Design System Tokens — Light Minimal AI Workspace */
 :root {
-  color-scheme: dark;
+  color-scheme: light;
 
   /* Typography */
   --mm-font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
   --mm-font-mono: ui-monospace, "JetBrains Mono", "SFMono-Regular", Menlo, Monaco, Consolas, monospace;
 
-  /* Surface hierarchy (Restrained Graphite / Obsidian) */
-  --mm-bg-canvas: #090a0f;
-  --mm-bg-sidebar: #0d0f15;
-  --mm-bg-header: rgb(13 15 21 / 0.88);
-  --mm-bg-surface: #12151d;
-  --mm-bg-surface-2: #171b26;
-  --mm-bg-elevated: #1c212f;
-  --mm-bg-hover: #1f2535;
-  --mm-bg-input: #0b0d13;
+  /* Light Warm Paper Surfaces */
+  --mm-bg-canvas: #FAF9F6;
+  --mm-bg-sidebar: #F3F2EE;
+  --mm-bg-header: rgb(250 249 246 / 0.92);
+  --mm-bg-surface: #FFFFFF;
+  --mm-bg-surface-2: #F7F6F2;
+  --mm-bg-elevated: #EFECE6;
+  --mm-bg-hover: #ECEAE2;
+  --mm-bg-input: #FFFFFF;
 
-  /* Borders (meets WCAG 1.4.11 3:1 boundary contrast on interactive controls) */
-  --mm-border-subtle: #202534;
-  --mm-border-control: #32394f;
-  --mm-border-strong: #46506e;
+  /* Hairline Borders */
+  --mm-border-subtle: #E9E7E0;
+  --mm-border-control: #DCDAD1;
+  --mm-border-strong: #C6C3B8;
 
-  /* Text hierarchy */
-  --mm-text-primary: #f1f4f9;
-  --mm-text-secondary: #b6c0d4;
-  --mm-text-muted: #8a94aa;
+  /* Text Hierarchy */
+  --mm-text-primary: #292927;
+  --mm-text-secondary: #68675F;
+  --mm-text-muted: #77766F;
 
-  /* Accent (Crisp Steel-Sky) */
-  --mm-accent: #5ea2ff;
-  --mm-accent-strong: #3b82f6;
-  --mm-accent-hover: #4f92ff;
-  --mm-accent-text: #07101f;
-  --mm-accent-soft: rgb(94 162 255 / 0.14);
-  --mm-accent-border: rgb(94 162 255 / 0.42);
+  /* Primary Accent (Muted Sage) */
+  --mm-accent: #477B70;
+  --mm-accent-hover: #3B695F;
+  --mm-accent-text: #FFFFFF;
+  --mm-accent-soft: #E8F0EC;
+  --mm-accent-border: #C5D9D1;
 
-  /* Semantic Status Tokens */
-  --mm-success: #34d399;
-  --mm-success-bg: rgb(16 185 129 / 0.12);
-  --mm-success-border: rgb(52 211 153 / 0.36);
+  /* Semantic Status Tokens (Muted & Restrained) */
+  --mm-success: #2E6F56;
+  --mm-success-bg: #EAF3EE;
+  --mm-success-border: #C5DFD1;
 
-  --mm-warning: #fbbf24;
-  --mm-warning-bg: rgb(245 158 11 / 0.12);
-  --mm-warning-border: rgb(251 191 36 / 0.38);
+  --mm-warning: #8F6018;
+  --mm-warning-bg: #FBF4E4;
+  --mm-warning-border: #EAD6A8;
 
-  --mm-danger: #fb7185;
-  --mm-danger-bg: rgb(244 63 94 / 0.13);
-  --mm-danger-border: rgb(251 113 133 / 0.38);
-
-  --mm-info: #a78bfa;
-  --mm-info-bg: rgb(167 139 250 / 0.13);
-  --mm-info-border: rgb(167 139 250 / 0.36);
-
-  --mm-teal: #2dd4bf;
-  --mm-teal-bg: rgb(45 212 191 / 0.12);
-  --mm-teal-border: rgb(45 212 191 / 0.36);
-
-  --mm-neutral-bg: rgb(148 163 184 / 0.12);
-  --mm-neutral-border: rgb(148 163 184 / 0.3);
+  --mm-danger: #9F3D36;
+  --mm-danger-bg: #FCEEEE;
+  --mm-danger-border: #EAC4C1;
 
   /* Elevation & Radii */
   --mm-radius-sm: 6px;
-  --mm-radius-md: 10px;
-  --mm-radius-lg: 12px;
-  --mm-radius-xl: 14px;
-  --mm-shadow-panel: 0 1px 2px rgb(0 0 0 / 0.45), 0 0 0 1px var(--mm-border-subtle);
-  --mm-shadow-modal: 0 24px 60px rgb(0 0 0 / 0.72), 0 0 0 1px var(--mm-border-control);
+  --mm-radius-md: 8px;
+  --mm-radius-lg: 10px;
+  --mm-radius-xl: 12px;
+  --mm-shadow-panel: 0 1px 2px rgb(41 41 39 / 0.04);
+  --mm-shadow-modal: 0 16px 40px rgb(41 41 39 / 0.14), 0 0 0 1px var(--mm-border-subtle);
 }

@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useEffect, useRef, useState } from "react";
+import React, { Suspense, lazy, useEffect, useState } from "react";
 import {
   AlertTriangle,
   Clock,
@@ -6,15 +6,26 @@ import {
   Menu,
   MessageSquare,
   Network,
+  PanelLeftOpen,
   PlusCircle,
-  RefreshCw,
   Search,
-  X,
 } from "lucide-react";
 import { WorkspaceProvider, useWorkspace } from "./context/WorkspaceContext";
 import { ToastProvider, useToast } from "./components/ToastProvider";
 import { CommandPalette } from "./components/CommandPalette";
-import { Kbd, MemoryMeshLogo, SkeletonList } from "./components/UiPrimitives";
+import {
+  ConversationDeleteModal,
+  DesktopSidebar,
+  MobileNavDrawer,
+} from "./components/Sidebar";
+import {
+  readStoredSidebarCollapsed,
+  readStoredSidebarWidth,
+  SIDEBAR_COLLAPSED_STORAGE_KEY,
+  SIDEBAR_DEFAULT_WIDTH,
+  SIDEBAR_WIDTH_STORAGE_KEY,
+} from "./utils/sidebar";
+import { SkeletonList } from "./components/UiPrimitives";
 import { MemoryChatPage } from "./pages/MemoryChatPage";
 
 const MemoryInputPage = lazy(() =>
@@ -80,40 +91,74 @@ const ROUTE_META = {
 };
 
 function AppShell() {
-  const { route, navigate, analytics, health, refreshStats } = useWorkspace();
+  const {
+    route,
+    navigate,
+    analytics,
+    health,
+    refreshStats,
+    chatState,
+    loadConversations,
+    deleteConversation,
+  } = useWorkspace();
   const { notify } = useToast();
+
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
-  const mobileCloseBtnRef = useRef(null);
-  const mobileOpenBtnRef = useRef(null);
+  const [sidebarWidth, setSidebarWidth] = useState(() => readStoredSidebarWidth());
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => readStoredSidebarCollapsed());
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleteBusy, setDeleteBusy] = useState(false);
 
   const meta = ROUTE_META[route] || { title: "MemoryMesh", subtitle: "Temporal AI Memory" };
+  const isChatRoute = route === "/chat";
+
+  // Ensure sidebar conversation history is loaded regardless of initial route
+  useEffect(() => {
+    if (!chatState.conversationsLoaded && !chatState.conversationsLoading) {
+      loadConversations();
+    }
+  }, [chatState.conversationsLoaded, chatState.conversationsLoading, loadConversations]);
+
+  // Persist sidebar preferences cleanly without page reload
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(SIDEBAR_WIDTH_STORAGE_KEY, String(sidebarWidth));
+    } catch {
+      // Ignore storage errors
+    }
+  }, [sidebarWidth]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(SIDEBAR_COLLAPSED_STORAGE_KEY, String(sidebarCollapsed));
+    } catch {
+      // Ignore storage errors
+    }
+  }, [sidebarCollapsed]);
+
+  // Automatically close mobile drawer if viewport expands to desktop breakpoint
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 1024px)");
+    const onChange = (e) => {
+      if (e.matches) {
+        setMobileMenuOpen(false);
+      }
+    };
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
 
   // Dynamic SPA document title (WCAG 2.4.2 Page Titled)
   useEffect(() => {
     document.title = `${meta.title} | MemoryMesh`;
   }, [meta.title]);
 
-  // Mobile navigation drawer keyboard escape & focus return
-  useEffect(() => {
-    if (!mobileMenuOpen) return undefined;
-    requestAnimationFrame(() => mobileCloseBtnRef.current?.focus());
-    const onKey = (e) => {
-      if (e.key === "Escape") {
-        setMobileMenuOpen(false);
-        requestAnimationFrame(() => mobileOpenBtnRef.current?.focus());
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [mobileMenuOpen]);
-
   // Global Ctrl+K / Cmd+K shortcut for Command Palette
   useEffect(() => {
     const onKeyDown = (e) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
-        // Don't hijack if another blocking modal dialog is currently open
         const openModal = document.querySelector("dialog:modal");
         if (openModal && !paletteOpen) {
           return;
@@ -126,15 +171,6 @@ function AppShell() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [paletteOpen]);
 
-  const handleNavClick = (e, path) => {
-    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
-      return;
-    }
-    e.preventDefault();
-    navigate(path);
-    setMobileMenuOpen(false);
-  };
-
   const handleWorkspaceRefresh = () => {
     setRefreshing(true);
     refreshStats();
@@ -142,213 +178,131 @@ function AppShell() {
     setTimeout(() => setRefreshing(false), 450);
   };
 
-  const renderSidebarBody = () => (
-    <div className="flex-1 flex flex-col min-h-0">
-      <div className="px-3 pt-3 pb-1">
-        <button
-          type="button"
-          onClick={() => {
-            setMobileMenuOpen(false);
-            setPaletteOpen(true);
-          }}
-          className="w-full flex items-center justify-between gap-2 rounded-[8px] border border-[#252b3b] bg-[#090a0f] px-2.5 py-1.5 text-xs text-[#8a94aa] hover:border-[#3b435c] hover:text-[#f1f4f9] transition-colors min-h-[34px]"
-        >
-          <span className="flex items-center gap-2 min-w-0">
-            <Search className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span className="truncate">Command palette…</span>
-          </span>
-          <Kbd>Ctrl K</Kbd>
-        </button>
-      </div>
-
-      <nav aria-label="Primary" className="flex-1 overflow-y-auto px-3 py-3 space-y-5">
-        {NAV_GROUPS.map((sec) => (
-          <div key={sec.group}>
-            <div className="px-2.5 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-[#78829a]">
-              {sec.group}
-            </div>
-            <ul className="space-y-0.5">
-              {sec.items.map(({ path, label, icon: Icon }) => {
-                const active = route === path;
-                return (
-                  <li key={path}>
-                    <a
-                      href={path}
-                      aria-current={active ? "page" : undefined}
-                      onClick={(e) => handleNavClick(e, path)}
-                      className={`mm-nav-link relative flex items-center justify-between gap-2 rounded-[8px] border px-2.5 py-1.5 text-[13px] font-medium transition-colors min-h-[34px] ${
-                        active
-                          ? "bg-[#5ea2ff]/12 text-[#f1f4f9] border-[#5ea2ff]/35"
-                          : "text-[#9ca6bd] hover:bg-[#171b26] hover:text-[#f1f4f9] border-transparent"
-                      }`}
-                    >
-                      <span
-                        aria-hidden="true"
-                        className={`mm-nav-indicator absolute inset-y-1.5 start-0 w-[3px] rounded-full bg-[#5ea2ff] transition-opacity ${
-                          active ? "opacity-100" : "opacity-0"
-                        }`}
-                      />
-                      <span className="flex items-center gap-2.5 min-w-0 ps-1">
-                        <Icon
-                          className={`h-4 w-4 shrink-0 ${
-                            active ? "text-[#5ea2ff]" : "text-[#8a94aa]"
-                          }`}
-                          aria-hidden="true"
-                        />
-                        <span className="truncate">{label}</span>
-                      </span>
-                      {path === "/conflicts" && analytics?.unresolved_conflicts > 0 && (
-                        <span className="mm-tabular rounded-full border border-rose-500/35 bg-rose-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-rose-300 leading-none">
-                          {analytics.unresolved_conflicts}
-                        </span>
-                      )}
-                    </a>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        ))}
-      </nav>
-
-      <div className="border-t border-[#202534] px-3 py-2.5 text-[11px] text-[#8a94aa] space-y-2">
-        <div className="flex items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1.5 min-w-0">
-            <span
-              className={`h-1.5 w-1.5 rounded-full shrink-0 ${
-                health?.status === "ok" ? "bg-emerald-400" : "bg-rose-400"
-              }`}
-            />
-            <span className="truncate text-[#b6c0d4]">
-              {health?.status === "ok"
-                ? health.llm_enabled
-                  ? health.gemini_model
-                  : "Rule Engine"
-                : "Offline"}
-            </span>
-          </span>
-          <button
-            type="button"
-            onClick={handleWorkspaceRefresh}
-            aria-label="Sync workspace telemetry"
-            className="min-h-[26px] min-w-[26px] inline-flex items-center justify-center rounded-[6px] text-[#8a94aa] hover:bg-[#171b26] hover:text-[#f1f4f9]"
-          >
-            <RefreshCw
-              className={`h-3 w-3 ${refreshing ? "animate-spin" : ""}`}
-              aria-hidden="true"
-            />
-          </button>
-        </div>
-      </div>
-    </div>
-  );
+  const handleConfirmDeleteConversation = async () => {
+    if (!deleteTarget || deleteBusy) return;
+    setDeleteBusy(true);
+    const removedTitle = deleteTarget.title;
+    try {
+      await deleteConversation(deleteTarget.id);
+      setDeleteTarget(null);
+      notify({
+        title: "Conversation deleted",
+        description: removedTitle,
+        tone: "info",
+      });
+    } catch (err) {
+      notify({
+        title: "Delete failed",
+        description: err.message || "Could not delete conversation.",
+        tone: "danger",
+      });
+    } finally {
+      setDeleteBusy(false);
+    }
+  };
 
   return (
-    <div className="min-h-screen bg-[#090a0f] text-[#f1f4f9] flex">
+    <div
+      className={`bg-[#FAF9F6] text-[#292927] flex ${
+        isChatRoute ? "mm-app-locked" : "mm-app-scroll"
+      }`}
+    >
       <a href="#main-content" className="skip-link visually-hidden">
         Skip to main content
       </a>
 
-      {/* Persistent Desktop Sidebar */}
-      <aside className="hidden lg:flex lg:w-[232px] lg:shrink-0 lg:flex-col border-e border-[#202534] bg-[#0d0f15] sticky top-0 h-screen">
-        <div className="flex items-center gap-2.5 px-3.5 py-3 border-b border-[#202534]">
-          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px] border border-[#5ea2ff]/35 bg-[#5ea2ff]/12 text-[#5ea2ff]">
-            <MemoryMeshLogo className="h-4 w-4" />
-          </div>
-          <div className="min-w-0">
-            <div className="text-[13px] font-semibold tracking-tight text-[#f1f4f9] truncate">
-              MemoryMesh
-            </div>
-            <div className="text-[10px] text-[#8a94aa] truncate">Temporal Knowledge Engine</div>
-          </div>
-        </div>
-        {renderSidebarBody()}
-      </aside>
+      {/* Unified Desktop Resizable & Collapsible Sidebar */}
+      <DesktopSidebar
+        navGroups={NAV_GROUPS}
+        width={sidebarWidth}
+        collapsed={sidebarCollapsed}
+        onToggleCollapse={() => setSidebarCollapsed((c) => !c)}
+        onWidthChange={setSidebarWidth}
+        onResetWidth={() => setSidebarWidth(SIDEBAR_DEFAULT_WIDTH)}
+        refreshing={refreshing}
+        onOpenPalette={() => setPaletteOpen(true)}
+        onSyncWorkspace={handleWorkspaceRefresh}
+        onRequestDelete={setDeleteTarget}
+      />
 
-      {/* Mobile Sidebar Overlay */}
-      {mobileMenuOpen && (
-        <div className="fixed inset-0 z-40 flex lg:hidden">
-          <div
-            className="fixed inset-0 bg-black/75"
-            aria-hidden="true"
-            onClick={() => setMobileMenuOpen(false)}
-          />
-          <aside className="relative z-50 flex w-64 max-w-[82dvw] flex-col border-e border-[#202534] bg-[#0d0f15]">
-            <div className="flex items-center justify-between px-3.5 py-3 border-b border-[#202534]">
-              <div className="flex items-center gap-2 text-[#f1f4f9]">
-                <MemoryMeshLogo className="h-4 w-4 text-[#5ea2ff]" />
-                <span className="text-[13px] font-semibold">MemoryMesh</span>
-              </div>
-              <button
-                ref={mobileCloseBtnRef}
-                type="button"
-                aria-label="Close navigation menu"
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  requestAnimationFrame(() => mobileOpenBtnRef.current?.focus());
-                }}
-                className="min-h-[30px] min-w-[30px] inline-flex items-center justify-center rounded-[7px] text-[#8a94aa] hover:bg-[#171b26] hover:text-white"
-              >
-                <X className="h-4 w-4" aria-hidden="true" />
-              </button>
-            </div>
-            {renderSidebarBody()}
-          </aside>
-        </div>
-      )}
+      {/* Mobile Top-Layer Navigation & History Drawer */}
+      <MobileNavDrawer
+        id="mobile-nav-drawer"
+        open={mobileMenuOpen}
+        onClose={() => setMobileMenuOpen(false)}
+        navGroups={NAV_GROUPS}
+        refreshing={refreshing}
+        onOpenPalette={() => setPaletteOpen(true)}
+        onSyncWorkspace={handleWorkspaceRefresh}
+        onRequestDelete={setDeleteTarget}
+      />
 
       {/* Main Column */}
-      <div className="flex-1 min-w-0 flex flex-col">
-        <header className="border-b border-[#202534] bg-[#0d0f15]/90 backdrop-blur sticky top-0 z-20">
+      <div className="flex-1 min-w-0 min-h-0 flex flex-col">
+        <header className="mm-app-header shrink-0 border-b border-[#EFECE6] bg-[#FAF9F6]/90 backdrop-blur sticky top-0 z-20">
           <div className="px-4 sm:px-6 h-12 flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 min-w-0">
               <button
-                ref={mobileOpenBtnRef}
                 type="button"
                 aria-label="Open navigation menu"
+                aria-expanded={mobileMenuOpen}
+                aria-controls="mobile-nav-drawer"
                 onClick={() => setMobileMenuOpen(true)}
-                className="lg:hidden min-h-[32px] min-w-[32px] inline-flex items-center justify-center rounded-[8px] border border-[#32394f] bg-[#12151d] text-[#b6c0d4] hover:bg-[#1c212f]"
+                className="lg:hidden min-h-[34px] min-w-[34px] inline-flex items-center justify-center rounded-[8px] border border-[#E9E7E0] bg-[#FFFFFF] text-[#5C5B55] hover:bg-[#F3F2EE]"
               >
                 <Menu className="h-4 w-4" aria-hidden="true" />
               </button>
+
+              {sidebarCollapsed && (
+                <button
+                  type="button"
+                  aria-label="Expand sidebar"
+                  title="Expand sidebar"
+                  onClick={() => setSidebarCollapsed(false)}
+                  className="hidden lg:inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] border border-[#E9E7E0] bg-[#FFFFFF] text-[#5C5B55] hover:bg-[#F3F2EE] hover:text-[#292927] transition-colors"
+                >
+                  <PanelLeftOpen className="h-4 w-4" aria-hidden="true" />
+                </button>
+              )}
+
               <div className="flex items-baseline gap-2.5 min-w-0">
-                <h1 className="text-[14px] sm:text-[15px] font-semibold text-[#f1f4f9] truncate">
+                <h1 className="text-[14px] sm:text-[15px] font-semibold text-[#292927] truncate">
                   {meta.title}
                 </h1>
-                <span className="hidden xl:inline text-xs text-[#8a94aa] truncate">
+                <span className="hidden xl:inline text-xs text-[#68675F] truncate">
                   {meta.subtitle}
                 </span>
               </div>
             </div>
 
-            <div className="flex items-center gap-2 text-[11px] shrink-0">
+            <div className="flex items-center gap-2.5 sm:gap-3 text-[11px] shrink-0">
               {analytics && (
-                <div className="hidden md:flex items-center gap-2.5 rounded-[8px] border border-[#202534] bg-[#0b0d13] px-2.5 py-1 text-[#8a94aa] mm-tabular">
+                <div className="mm-header-telemetry items-center gap-2.5 text-[#68675F] mm-tabular">
                   <button
                     type="button"
                     onClick={() => navigate("/memories", {})}
-                    className="hover:text-[#f1f4f9] transition-colors"
+                    className="hover:text-[#292927] transition-colors"
                   >
-                    Memories <strong className="text-[#f1f4f9] font-semibold">{analytics.total_memories}</strong>
+                    Memories <strong className="text-[#292927] font-semibold">{analytics.total_memories}</strong>
                   </button>
-                  <span className="text-[#2b3246]" aria-hidden="true">|</span>
+                  <span className="text-[#C6C3B8]" aria-hidden="true">·</span>
                   <span>
-                    Active <strong className="text-emerald-300 font-semibold">{analytics.active_memories}</strong>
+                    Active <strong className="text-[#2E6F56] font-semibold">{analytics.active_memories}</strong>
                   </span>
-                  <span className="text-[#2b3246]" aria-hidden="true">|</span>
+                  <span className="text-[#C6C3B8]" aria-hidden="true">·</span>
                   <span>
-                    Historical <strong className="text-[#b6c0d4] font-semibold">{analytics.historical_memories}</strong>
+                    Historical <strong className="text-[#5C5B55] font-semibold">{analytics.historical_memories}</strong>
                   </span>
-                  <span className="text-[#2b3246]" aria-hidden="true">|</span>
+                  <span className="text-[#C6C3B8]" aria-hidden="true">·</span>
                   <button
                     type="button"
                     onClick={() => navigate("/conflicts", { status: "UNRESOLVED" })}
-                    className="hover:text-rose-200 transition-colors"
+                    className="hover:text-[#292927] transition-colors"
                   >
                     Conflicts{" "}
                     <strong
                       className={`font-semibold ${
-                        analytics.unresolved_conflicts > 0 ? "text-rose-300" : "text-[#b6c0d4]"
+                        analytics.unresolved_conflicts > 0 ? "text-[#9F3D36]" : "text-[#5C5B55]"
                       }`}
                     >
                       {analytics.unresolved_conflicts}
@@ -361,7 +315,7 @@ function AppShell() {
                 type="button"
                 onClick={() => setPaletteOpen(true)}
                 aria-label="Open command palette"
-                className="lg:hidden inline-flex items-center gap-1.5 rounded-[8px] border border-[#32394f] bg-[#12151d] px-2.5 py-1 text-[#b6c0d4] hover:text-white min-h-[30px]"
+                className="lg:hidden inline-flex items-center gap-1.5 rounded-[8px] border border-[#E9E7E0] bg-[#FFFFFF] px-2.5 py-1 text-[#5C5B55] hover:text-[#292927] min-h-[32px]"
               >
                 <Search className="h-3.5 w-3.5" aria-hidden="true" />
                 <span className="hidden sm:inline">Search</span>
@@ -370,13 +324,13 @@ function AppShell() {
               <span
                 className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-medium ${
                   health?.status === "ok"
-                    ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-300"
-                    : "border-rose-500/35 bg-rose-500/10 text-rose-300"
+                    ? "border-[#C7DFD3] bg-[#EAF3EE] text-[#2E6F56]"
+                    : "border-[#EAC4C1] bg-[#FCEEEE] text-[#9F3D36]"
                 }`}
               >
                 <span
                   className={`h-1.5 w-1.5 rounded-full ${
-                    health?.status === "ok" ? "bg-emerald-400" : "bg-rose-400"
+                    health?.status === "ok" ? "bg-[#2E6F56]" : "bg-[#9F3D36]"
                   }`}
                 />
                 <span className="hidden sm:inline">
@@ -394,7 +348,15 @@ function AppShell() {
           </div>
         </header>
 
-        <main id="main-content" tabIndex={-1} className="flex-1 w-full max-w-[1380px] mx-auto px-4 sm:px-6 py-5 focus:outline-none">
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className={
+            isChatRoute
+              ? "flex-1 min-h-0 w-full flex flex-col overflow-hidden focus:outline-none"
+              : "flex-1 w-full max-w-[1380px] mx-auto px-4 sm:px-6 py-5 focus:outline-none"
+          }
+        >
           <Suspense fallback={<SkeletonList rows={3} />}>
             {route === "/chat" && <MemoryChatPage />}
             {route === "/input" && <MemoryInputPage />}
@@ -407,6 +369,13 @@ function AppShell() {
       </div>
 
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
+
+      <ConversationDeleteModal
+        target={deleteTarget}
+        busy={deleteBusy}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={handleConfirmDeleteConversation}
+      />
     </div>
   );
 }

@@ -48,6 +48,7 @@ class FactExtractor:
                     fact_dict["context"] = infer_context_from_text(
                         clause_text,
                         explicit_context=fact_dict.get("context"),
+                        attribute=norm_attr,
                     )
                 else:
                     fact_dict["context"] = normalize_snake_case(fact_dict.get("context")) or "general"

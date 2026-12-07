@@ -42,6 +42,45 @@ def _is_negation_pair(val_a: str, val_b: str) -> bool:
     return False
 
 
+_ISOLATED_SCOPED_CONTEXTS = frozenset(
+    {"staging", "testing", "qa", "development", "consultant", "full_time", "part_time", "freelance"}
+)
+
+
+def _temporally_compatible_for_same_fact(mem: MemoryRecord, new_fact: ExtractedFact) -> bool:
+    """Ensure duplicate consolidation never collapses historical records, updates, or distinct periods."""
+    if new_fact.is_explicit_update:
+        return False
+    if mem.status == MemoryStatus.HISTORICAL:
+        if not new_fact.is_historical:
+            return False
+        if mem.valid_from and new_fact.valid_from:
+            cmp_vf = TemporalEngine.compare_dates(mem.valid_from, new_fact.valid_from)
+            if cmp_vf is not None and cmp_vf != 0:
+                return False
+        elif bool(mem.valid_from) != bool(new_fact.valid_from):
+            return False
+        if mem.valid_to and new_fact.valid_to:
+            cmp_vt = TemporalEngine.compare_dates(mem.valid_to, new_fact.valid_to)
+            if cmp_vt is not None and cmp_vt != 0:
+                return False
+        elif bool(mem.valid_to) != bool(new_fact.valid_to):
+            return False
+        return True
+
+    if new_fact.is_historical:
+        return False
+    if mem.valid_to and new_fact.valid_from:
+        cmp_after = TemporalEngine.compare_dates(mem.valid_to, new_fact.valid_from)
+        if cmp_after is not None and cmp_after <= 0:
+            return False
+    if new_fact.valid_to and mem.valid_from:
+        cmp_before = TemporalEngine.compare_dates(new_fact.valid_to, mem.valid_from)
+        if cmp_before is not None and cmp_before <= 0:
+            return False
+    return True
+
+
 @dataclass
 class ComparisonResult:
     existing_memory: Optional[MemoryRecord]
@@ -108,9 +147,13 @@ class ContradictionDetector:
             mem_val_norm = normalize_value(mem.value)
             mem_ctx_norm = mem.context.strip().lower()
 
-            # 1. Exact duplicate check (same value, same or compatible 'general' context)
+            # 1. Exact duplicate check (same value, compatible context, and compatible temporal state)
             same_or_general_ctx = mem_ctx_norm == new_ctx_norm or "general" in (mem_ctx_norm, new_ctx_norm)
-            if mem_val_norm == new_val_norm and same_or_general_ctx:
+            if (
+                mem_val_norm == new_val_norm
+                and same_or_general_ctx
+                and _temporally_compatible_for_same_fact(mem, new_fact)
+            ):
                 if new_fact.is_negation:
                     results.append(
                         ComparisonResult(
@@ -140,12 +183,21 @@ class ContradictionDetector:
                 )
                 continue
 
-            # 3. Different explicit contexts (e.g., consultant vs full_time, production vs development)
-            if (
+            # 3. Different explicit contexts (e.g., consultant vs full_time, production vs staging),
+            # or an isolated scoped environment (staging/testing/qa/etc.) vs general default
+            distinct_explicit = (
                 mem_ctx_norm != new_ctx_norm
                 and mem_ctx_norm != "general"
                 and new_ctx_norm != "general"
-            ):
+            )
+            isolated_vs_general = (
+                mem_ctx_norm != new_ctx_norm
+                and (
+                    (mem_ctx_norm == "general" and new_ctx_norm in _ISOLATED_SCOPED_CONTEXTS)
+                    or (new_ctx_norm == "general" and mem_ctx_norm in _ISOLATED_SCOPED_CONTEXTS)
+                )
+            )
+            if distinct_explicit or isolated_vs_general:
                 results.append(
                     ComparisonResult(
                         existing_memory=mem,
@@ -170,12 +222,14 @@ class ContradictionDetector:
                     continue
                 if mem.status == MemoryStatus.HISTORICAL:
                     cmp_hist = TemporalEngine.compare_dates(mem.valid_from, new_fact.valid_from)
-                    if cmp_hist is not None and cmp_hist != 0:
+                    if (cmp_hist is not None and cmp_hist != 0) or (
+                        mem_val_norm == new_val_norm and not new_fact.is_negation
+                    ):
                         results.append(
                             ComparisonResult(
                                 existing_memory=mem,
                                 relation=ConflictRelation.CONTEXT_DIFFERENCE,
-                                reason="Historical statements refer to distinct past validity dates and can coexist.",
+                                reason="Historical statements refer to distinct or compatible past validity periods and can coexist.",
                                 can_coexist=True,
                             )
                         )
@@ -270,5 +324,25 @@ class ContradictionDetector:
                     can_coexist=bool(llm_check.get("can_coexist", False)),
                 )
             )
+
+        # If a general fact already matches one specific active memory via SAME_FACT
+        # (e.g. PostgreSQL general corroborating PostgreSQL production), do not flag
+        # a separate explicit-context memory (e.g. SQLite staging) as a contradiction.
+        if new_ctx_norm == "general" and any(r.relation == ConflictRelation.SAME_FACT for r in results):
+            results = [
+                ComparisonResult(
+                    existing_memory=r.existing_memory,
+                    relation=ConflictRelation.CONTEXT_DIFFERENCE,
+                    reason=f"General claim already corroborated; distinct context ({r.existing_memory.context}) remains separate.",
+                    can_coexist=True,
+                )
+                if (
+                    r.relation == ConflictRelation.CONTRADICTION
+                    and r.existing_memory is not None
+                    and r.existing_memory.context.strip().lower() != "general"
+                )
+                else r
+                for r in results
+            ]
 
         return results

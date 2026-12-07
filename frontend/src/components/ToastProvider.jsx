@@ -7,18 +7,18 @@ const ToastContext = createContext(null);
 const TONE_META = {
   success: {
     icon: CheckCircle2,
-    cls: "border-emerald-500/40 bg-[#121918] text-emerald-100",
-    iconCls: "text-emerald-400",
+    cls: "border-[#C5DFD1] bg-white text-[#292927]",
+    iconCls: "text-[#2E6F56]",
   },
   error: {
     icon: AlertTriangle,
-    cls: "border-rose-500/45 bg-[#1b1216] text-rose-100",
-    iconCls: "text-rose-400",
+    cls: "border-[#EAC4C1] bg-[#FCEEEE] text-[#8C332C]",
+    iconCls: "text-[#9F3D36]",
   },
   info: {
     icon: Info,
-    cls: "border-[#3b435c] bg-[#151924] text-[#f1f4f9]",
-    iconCls: "text-[#5ea2ff]",
+    cls: "border-[#E9E7E0] bg-white text-[#292927]",
+    iconCls: "text-[#477B70]",
   },
 };
 
@@ -184,13 +184,13 @@ export function ToastProvider({ children }) {
               return (
                 <div
                   key={toast.id}
-                  className={`flex items-start gap-2.5 rounded-[10px] border px-3.5 py-2.5 shadow-lg ${meta.cls}`}
+                  className={`flex items-start gap-2.5 rounded-[10px] border px-3.5 py-2.5 shadow-[0_8px_24px_rgb(41_41_39_/_0.08)] ${meta.cls}`}
                 >
                   <Icon className={`h-4 w-4 shrink-0 mt-0.5 ${meta.iconCls}`} aria-hidden="true" />
                   <div className="flex-1 min-w-0">
                     <div className="text-xs font-semibold leading-snug">{toast.title}</div>
                     {toast.description && (
-                      <div className="mt-0.5 text-[11px] opacity-85 leading-relaxed break-words">
+                      <div className="mt-0.5 text-[11px] text-[#77766F] leading-relaxed break-words">
                         {toast.description}
                       </div>
                     )}
@@ -199,7 +199,7 @@ export function ToastProvider({ children }) {
                     type="button"
                     aria-label={`Close notification: ${toast.title}`}
                     onClick={() => dismiss(toast.id)}
-                    className="min-h-[24px] min-w-[24px] inline-flex items-center justify-center rounded text-slate-400 hover:bg-white/10 hover:text-white"
+                    className="min-h-[24px] min-w-[24px] inline-flex items-center justify-center rounded text-[#99978F] hover:bg-[#F3F2EE] hover:text-[#292927]"
                   >
                     <X className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>

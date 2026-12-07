@@ -13,55 +13,55 @@ import {
 
 const STYLES = {
   ACTIVE: {
-    cls: "bg-emerald-500/12 text-emerald-300 border-emerald-500/35",
+    cls: "bg-[#EAF3EE] text-[#2E6F56] border-[#C5DFD1]",
     icon: CheckCircle2,
   },
   HISTORICAL: {
-    cls: "bg-slate-400/10 text-slate-300 border-slate-500/35",
+    cls: "bg-[#F3F2EE] text-[#5C5B55] border-[#DCDAD1]",
     icon: Clock,
   },
   DISPUTED: {
-    cls: "bg-rose-500/12 text-rose-300 border-rose-500/38",
+    cls: "bg-[#FCEEEE] text-[#9F3D36] border-[#EAC4C1]",
     icon: AlertTriangle,
   },
   UNCERTAIN: {
-    cls: "bg-amber-500/12 text-amber-300 border-amber-500/38",
+    cls: "bg-[#FBF4E4] text-[#8F6018] border-[#EAD6A8]",
     icon: HelpCircle,
   },
   ADD: {
-    cls: "bg-[#5ea2ff]/12 text-[#8fc0ff] border-[#5ea2ff]/40",
+    cls: "bg-[#E8F0EC] text-[#356157] border-[#C5D9D1]",
     icon: Plus,
   },
   UPDATE: {
-    cls: "bg-indigo-400/12 text-indigo-300 border-indigo-400/38",
+    cls: "bg-[#EDF2F7] text-[#3C5A72] border-[#CAD8E4]",
     icon: GitMerge,
   },
   COEXIST: {
-    cls: "bg-teal-400/12 text-teal-300 border-teal-400/38",
+    cls: "bg-[#EAF4F3] text-[#2E6B66] border-[#C2DFDC]",
     icon: Layers,
   },
   FLAG: {
-    cls: "bg-rose-500/12 text-rose-300 border-rose-500/38",
+    cls: "bg-[#FCEEEE] text-[#9F3D36] border-[#EAC4C1]",
     icon: ShieldAlert,
   },
   UNRESOLVED: {
-    cls: "bg-rose-500/12 text-rose-300 border-rose-500/38",
+    cls: "bg-[#FCEEEE] text-[#9F3D36] border-[#EAC4C1]",
     icon: AlertTriangle,
   },
   RESOLVED_KEEP_A: {
-    cls: "bg-emerald-500/12 text-emerald-300 border-emerald-500/35",
+    cls: "bg-[#EAF3EE] text-[#2E6F56] border-[#C5DFD1]",
     icon: CheckCircle2,
   },
   RESOLVED_KEEP_B: {
-    cls: "bg-emerald-500/12 text-emerald-300 border-emerald-500/35",
+    cls: "bg-[#EAF3EE] text-[#2E6F56] border-[#C5DFD1]",
     icon: CheckCircle2,
   },
   RESOLVED_COEXIST: {
-    cls: "bg-teal-400/12 text-teal-300 border-teal-400/38",
+    cls: "bg-[#EAF4F3] text-[#2E6B66] border-[#C2DFDC]",
     icon: Layers,
   },
   DISMISSED: {
-    cls: "bg-slate-400/10 text-slate-300 border-slate-500/35",
+    cls: "bg-[#F3F2EE] text-[#77766F] border-[#E2DFD7]",
     icon: Slash,
   },
 };
@@ -69,7 +69,7 @@ const STYLES = {
 export function StatusBadge({ value }) {
   const key = String(value || "").toUpperCase();
   const cfg = STYLES[key] || {
-    cls: "bg-slate-600/20 text-slate-200 border-slate-500/40",
+    cls: "bg-[#F3F2EE] text-[#77766F] border-[#E2DFD7]",
     icon: HelpCircle,
   };
   const Icon = cfg.icon;

@@ -12,17 +12,17 @@ export function MemoryGraphNode({ data }) {
     <div
       style={{
         backgroundColor: palette.bg,
-        borderColor: isSelected ? "#f1f4f9" : borderColor,
+        borderColor: isSelected ? "#477B70" : borderColor,
         opacity: isDimmed ? 0.3 : 1,
       }}
-      className={`rounded-[10px] border px-3 py-2.5 text-left transition-opacity ${
-        isSelected ? "ring-2 ring-[#5ea2ff]/60" : ""
+      className={`rounded-[10px] border px-3 py-2.5 text-left transition-opacity shadow-[0_1px_2px_rgb(41_41_39_/_0.05)] ${
+        isSelected ? "ring-2 ring-[#477B70]/35" : ""
       }`}
     >
       <Handle
         type="target"
         position={Position.Left}
-        className="!w-2 !h-2 !bg-[#46506e] !border-[#090a0f]"
+        className="!w-2 !h-2 !bg-[#77766F] !border-[#FAF9F6]"
       />
 
       <div className="flex items-center justify-between gap-2 mb-1">
@@ -39,10 +39,10 @@ export function MemoryGraphNode({ data }) {
           <span
             className={`text-[9.5px] font-medium uppercase tracking-wide ${
               status === "ACTIVE"
-                ? "text-emerald-300"
+                ? "text-[#2E6F56]"
                 : status === "DISPUTED"
-                ? "text-rose-300"
-                : "text-[#8a94aa]"
+                ? "text-[#9F3D36]"
+                : "text-[#5C5B55]"
             }`}
           >
             {status}
@@ -51,8 +51,8 @@ export function MemoryGraphNode({ data }) {
       </div>
 
       <div
-        className={`text-[12px] font-medium leading-snug break-words ${
-          mutedHistorical ? "text-[#9ca6bd]" : "text-[#f1f4f9]"
+        className={`text-[12.5px] font-medium leading-snug break-words ${
+          mutedHistorical ? "text-[#5C5B55]" : "text-[#292927]"
         }`}
       >
         {label}
@@ -61,7 +61,7 @@ export function MemoryGraphNode({ data }) {
       <Handle
         type="source"
         position={Position.Right}
-        className="!w-2 !h-2 !bg-[#46506e] !border-[#090a0f]"
+        className="!w-2 !h-2 !bg-[#77766F] !border-[#FAF9F6]"
       />
     </div>
   );

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple
 
 from backend.core.entity_resolver import normalize_entity_key
@@ -19,6 +20,84 @@ if TYPE_CHECKING:
 
 
 GENERIC_PLACEHOLDER_ATTRIBUTES = frozenset({"attribute_value", "statement", "description"})
+_TIMELESS_EVENT_ATTRIBUTES = frozenset({"start_date"})
+_DESCRIPTIVE_COUNT_ATTRIBUTES = frozenset({"maintainer", "maintainers", "maintenance_team"})
+_ATTRIBUTE_EQUIVALENCE_GROUPS = {
+    "cloud_provider": "deployment_platform",
+    "deployment_platform": "deployment_platform",
+    "cloud_platform": "deployment_platform",
+}
+_UNRESOLVED_PRONOUN_KEYS = frozenset(
+    {
+        "it",
+        "its",
+        "they",
+        "them",
+        "their",
+        "he",
+        "him",
+        "his",
+        "she",
+        "her",
+        "that",
+        "this",
+        "that project",
+        "the project",
+        "this project",
+        "that system",
+        "the system",
+        "that service",
+        "the service",
+        "that team",
+        "the team",
+        "that entity",
+        "the entity",
+    }
+)
+_NUMBER_WORDS: Dict[str, int] = {
+    "zero": 0, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5,
+    "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10,
+    "eleven": 11, "twelve": 12, "thirteen": 13, "fourteen": 14, "fifteen": 15,
+    "sixteen": 16, "seventeen": 17, "eighteen": 18, "nineteen": 19, "twenty": 20,
+    "thirty": 30, "forty": 40, "fifty": 50, "sixty": 60, "seventy": 70,
+    "eighty": 80, "ninety": 90, "hundred": 100,
+}
+_COUNT_UNIT_PATTERN = r"(?:developers?|devs?|engineers?|maintainers?|members?|people|persons|contributors?|staff)"
+
+
+def _extract_explicit_count(value: Optional[str]) -> Optional[int]:
+    """Extract an explicit integer count paired with a team/developer noun, or None if vague."""
+    if not value or not isinstance(value, str):
+        return None
+    low = value.strip().lower()
+    if not low:
+        return None
+    if re.search(r"\b(?:several|few|many|some|multiple|various|numerous|unknown|around|approx)\b", low):
+        # Allow "around" only if not paired with an exact number; actually keep vague hedging rejected
+        return None
+
+    # Standalone number like "5" or "two"
+    if re.fullmatch(r"\d+", low):
+        return int(low)
+    if low in _NUMBER_WORDS:
+        return _NUMBER_WORDS[low]
+
+    # "<number> <unit>" or "<number>-<unit>" (e.g. "team of five developers", "5 engineers")
+    word_alt = "|".join(sorted(_NUMBER_WORDS.keys(), key=len, reverse=True))
+    m_num = re.search(rf"\b(\d+|{word_alt})(?:\s*[- ]\s*|\s+){_COUNT_UNIT_PATTERN}\b", low)
+    if m_num:
+        tok = m_num.group(1).strip()
+        if tok.isdigit():
+            return int(tok)
+        if tok in _NUMBER_WORDS:
+            return _NUMBER_WORDS[tok]
+
+    # Hyphenated compound e.g. "twenty-five developers"
+    m_comp = re.search(rf"\b(twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)-(one|two|three|four|five|six|seven|eight|nine)\s+{_COUNT_UNIT_PATTERN}\b", low)
+    if m_comp:
+        return _NUMBER_WORDS[m_comp.group(1)] + _NUMBER_WORDS[m_comp.group(2)]
+
+    return None
 
 
 def _to_memory_record(mem: Dict[str, Any]) -> MemoryRecord:
@@ -70,6 +149,7 @@ def _attributes_compatible(
     mem_attr: Optional[str],
     query_intent_type: Optional[str] = None,
     question: Optional[str] = None,
+    mem_value: Optional[str] = None,
 ) -> bool:
     """Require exact canonical attribute equality; never let null attributes bypass specific queries."""
     q_canon = _canonicalize_attribute(query_attr)
@@ -88,7 +168,20 @@ def _attributes_compatible(
     if q_canon not in GENERIC_PLACEHOLDER_ATTRIBUTES and m_canon in GENERIC_PLACEHOLDER_ATTRIBUTES:
         return False
 
-    return q_canon == m_canon
+    if q_canon == m_canon:
+        return True
+
+    q_equiv = _ATTRIBUTE_EQUIVALENCE_GROUPS.get(q_canon, q_canon)
+    m_equiv = _ATTRIBUTE_EQUIVALENCE_GROUPS.get(m_canon, m_canon)
+    if q_equiv == m_equiv:
+        return True
+
+    # Narrow semantic compatibility: developer_count query can match descriptive maintainer fact
+    # ONLY when mem_value explicitly states an interpretable developer/member count.
+    if q_canon == "developer_count" and m_canon in _DESCRIPTIVE_COUNT_ATTRIBUTES:
+        return _extract_explicit_count(mem_value) is not None
+
+    return False
 
 
 def _is_memory_eligible(
@@ -102,6 +195,8 @@ def _is_memory_eligible(
     q_entity = query_intent.get("entity")
     if q_entity and str(q_entity).strip():
         q_key = normalize_entity_key(str(q_entity))
+        if q_key in _UNRESOLVED_PRONOUN_KEYS:
+            return False, f"unresolved_pronoun_entity:{q_entity}"
         candidate_keys = set()
 
         m_entity = mem.get("entity_name")
@@ -140,6 +235,7 @@ def _is_memory_eligible(
         mem.get("attribute"),
         query_intent_type=intent,
         question=question,
+        mem_value=mem.get("value"),
     ):
         if not _canonicalize_attribute(q_attr):
             return False, "missing_query_attribute"
@@ -159,6 +255,7 @@ def _is_memory_eligible(
         if not TemporalEngine.is_valid_at(mem_record, as_of=None):
             return False, f"temporally_ineligible_for_current:{mem_record.status.value}"
     elif intent == "historical":
+        m_attr_canon = _canonicalize_attribute(mem.get("attribute"))
         if time_ref:
             rng = parse_query_time_range(str(time_ref))
             if rng is not None:
@@ -166,10 +263,12 @@ def _is_memory_eligible(
                     return False, f"outside_requested_time_range:{time_ref}"
             else:
                 if mem_record.status != MemoryStatus.HISTORICAL and mem_record.valid_to is None:
-                    return False, "active_record_ineligible_for_historical"
+                    if not (m_attr_canon in _TIMELESS_EVENT_ATTRIBUTES and mem_record.status == MemoryStatus.ACTIVE):
+                        return False, "active_record_ineligible_for_historical"
         else:
             if mem_record.status == MemoryStatus.ACTIVE and mem_record.valid_to is None:
-                return False, "current_active_record_ineligible_for_historical"
+                if m_attr_canon not in _TIMELESS_EVENT_ATTRIBUTES:
+                    return False, "current_active_record_ineligible_for_historical"
     elif intent == "uncertain":
         if mem_record.status not in (MemoryStatus.DISPUTED, MemoryStatus.UNCERTAIN):
             return False, f"non_uncertain_status:{mem_record.status.value}"

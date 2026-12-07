@@ -5,6 +5,7 @@ import { useWorkspace } from "../context/WorkspaceContext";
 import { StatusBadge } from "../components/StatusBadge";
 import { ProvenanceDialog } from "../components/ProvenanceDialog";
 import { Button, EmptyState, ErrorBanner, SkeletonTable } from "../components/UiPrimitives";
+import { formatTemporalValue } from "../utils/formatDate";
 
 const EMPTY_FILTERS = {
   entity: "",
@@ -129,20 +130,20 @@ export function MemoryExplorerPage() {
   };
 
   return (
-    <div className="space-y-4">
-      {/* Compact Filter Toolbar */}
-      <section className="rounded-[12px] border border-[#202534] bg-[#12151d] p-4">
+    <div className="space-y-5">
+      {/* Flat Filter Toolbar */}
+      <section className="rounded-[12px] border border-[#E9E7E0] bg-[#F7F6F2] p-4">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
           <div className="flex items-center gap-2">
-            <Database className="h-4 w-4 text-[#5ea2ff]" aria-hidden="true" />
-            <h2 className="text-[14px] font-semibold text-[#f1f4f9]">Structured Memory Records</h2>
+            <Database className="h-4 w-4 text-[#477B70]" aria-hidden="true" />
+            <h2 className="text-[14px] font-semibold text-[#292927]">Structured Memory Records</h2>
             {activeFilterCount > 0 && (
-              <span className="mm-tabular rounded-full border border-[#5ea2ff]/35 bg-[#5ea2ff]/12 px-2 py-0.5 text-[10px] font-medium text-[#8fc0ff]">
+              <span className="mm-tabular rounded-full border border-[#B8D2C6] bg-[#E8F0EC] px-2 py-0.5 text-[10px] font-medium text-[#2F584F]">
                 {activeFilterCount} filter{activeFilterCount === 1 ? "" : "s"} active
               </span>
             )}
           </div>
-          <span className="mm-tabular text-xs text-[#8a94aa]">
+          <span className="mm-tabular text-xs text-[#68675F]">
             {entities.length} entities · {memories.length} memories shown
           </span>
         </div>
@@ -150,7 +151,7 @@ export function MemoryExplorerPage() {
         <search>
           <form onSubmit={handleFilterSubmit} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5">
             <div>
-              <label htmlFor="flt-entity" className="block text-[11px] text-[#8a94aa] mb-1">
+              <label htmlFor="flt-entity" className="block text-[11px] text-[#68675F] mb-1">
                 Entity
               </label>
               <input
@@ -160,11 +161,11 @@ export function MemoryExplorerPage() {
                 value={filters.entity}
                 onChange={(e) => setFilterField("entity", e.target.value)}
                 placeholder="e.g. Project Atlas"
-                className="w-full rounded-[8px] border border-[#32394f] bg-[#0b0d13] px-2.5 py-1.5 text-xs text-[#f1f4f9] placeholder:text-[#6f788f] min-h-[34px]"
+                className="w-full rounded-[8px] border border-[#E9E7E0] bg-[#FFFFFF] px-2.5 py-1.5 text-xs text-[#292927] placeholder:text-[#77766F] min-h-[34px]"
               />
             </div>
             <div>
-              <label htmlFor="flt-attr" className="block text-[11px] text-[#8a94aa] mb-1">
+              <label htmlFor="flt-attr" className="block text-[11px] text-[#68675F] mb-1">
                 Attribute
               </label>
               <input
@@ -174,11 +175,11 @@ export function MemoryExplorerPage() {
                 value={filters.attribute}
                 onChange={(e) => setFilterField("attribute", e.target.value)}
                 placeholder="project_lead"
-                className="w-full rounded-[8px] border border-[#32394f] bg-[#0b0d13] px-2.5 py-1.5 text-xs text-[#f1f4f9] placeholder:text-[#6f788f] min-h-[34px]"
+                className="w-full rounded-[8px] border border-[#E9E7E0] bg-[#FFFFFF] px-2.5 py-1.5 text-xs text-[#292927] placeholder:text-[#77766F] min-h-[34px]"
               />
             </div>
             <div>
-              <label htmlFor="flt-status" className="block text-[11px] text-[#8a94aa] mb-1">
+              <label htmlFor="flt-status" className="block text-[11px] text-[#68675F] mb-1">
                 Status
               </label>
               <select
@@ -186,7 +187,7 @@ export function MemoryExplorerPage() {
                 name="status"
                 value={filters.status}
                 onChange={(e) => setFilterField("status", e.target.value)}
-                className="w-full rounded-[8px] border border-[#32394f] bg-[#0b0d13] px-2.5 py-1.5 text-xs text-[#f1f4f9] min-h-[34px]"
+                className="w-full rounded-[8px] border border-[#E9E7E0] bg-[#FFFFFF] px-2.5 py-1.5 text-xs text-[#292927] min-h-[34px]"
               >
                 <option value="">All Statuses</option>
                 <option value="ACTIVE">ACTIVE</option>
@@ -196,7 +197,7 @@ export function MemoryExplorerPage() {
               </select>
             </div>
             <div>
-              <label htmlFor="flt-ctx" className="block text-[11px] text-[#8a94aa] mb-1">
+              <label htmlFor="flt-ctx" className="block text-[11px] text-[#68675F] mb-1">
                 Context
               </label>
               <input
@@ -206,11 +207,11 @@ export function MemoryExplorerPage() {
                 value={filters.context}
                 onChange={(e) => setFilterField("context", e.target.value)}
                 placeholder="general"
-                className="w-full rounded-[8px] border border-[#32394f] bg-[#0b0d13] px-2.5 py-1.5 text-xs text-[#f1f4f9] placeholder:text-[#6f788f] min-h-[34px]"
+                className="w-full rounded-[8px] border border-[#E9E7E0] bg-[#FFFFFF] px-2.5 py-1.5 text-xs text-[#292927] placeholder:text-[#77766F] min-h-[34px]"
               />
             </div>
             <div>
-              <label htmlFor="flt-date" className="block text-[11px] text-[#8a94aa] mb-1">
+              <label htmlFor="flt-date" className="block text-[11px] text-[#68675F] mb-1">
                 Valid On Date
               </label>
               <input
@@ -220,7 +221,7 @@ export function MemoryExplorerPage() {
                 value={filters.date}
                 onChange={(e) => setFilterField("date", e.target.value)}
                 placeholder="2026-02-15 or February"
-                className="w-full rounded-[8px] border border-[#32394f] bg-[#0b0d13] px-2.5 py-1.5 text-xs text-[#f1f4f9] placeholder:text-[#6f788f] min-h-[34px]"
+                className="w-full rounded-[8px] border border-[#E9E7E0] bg-[#FFFFFF] px-2.5 py-1.5 text-xs text-[#292927] placeholder:text-[#77766F] min-h-[34px]"
               />
             </div>
             <div className="flex items-end gap-2">
@@ -238,8 +239,8 @@ export function MemoryExplorerPage() {
 
       <ErrorBanner message={error} onRetry={() => loadData(filters)} />
 
-      {/* Dense Data Table */}
-      <section className="rounded-[12px] border border-[#202534] bg-[#12151d] overflow-hidden">
+      {/* Clean Notion-style Data Table */}
+      <section className="rounded-[12px] border border-[#E9E7E0] bg-[#FFFFFF] overflow-hidden">
         {loading && memories.length === 0 ? (
           <SkeletonTable rows={6} cols={6} />
         ) : memories.length === 0 ? (
@@ -269,20 +270,20 @@ export function MemoryExplorerPage() {
               <caption id="memory-table-caption" className="sr-only">
                 Stored structured memories with validity dates, provenance, confidence, and status
               </caption>
-              <thead className="bg-[#0d0f15] text-[11px] font-semibold uppercase tracking-wider text-[#8a94aa] border-b border-[#202534]">
+              <thead className="bg-[#FAF9F6] text-[11px] font-semibold uppercase tracking-wider text-[#68675F] border-b border-[#E9E7E0]">
                 <tr>
-                  <th scope="col" className="py-2.5 px-3.5 bg-[#0d0f15]">Entity</th>
-                  <th scope="col" className="py-2.5 px-3 bg-[#0d0f15]">Attribute</th>
-                  <th scope="col" className="py-2.5 px-3 bg-[#0d0f15]">Value</th>
-                  <th scope="col" className="py-2.5 px-3 bg-[#0d0f15]">Context</th>
-                  <th scope="col" className="py-2.5 px-3 bg-[#0d0f15]">Validity</th>
-                  <th scope="col" className="py-2.5 px-3 bg-[#0d0f15]">Source</th>
-                  <th scope="col" className="py-2.5 px-3 bg-[#0d0f15]">Confidence</th>
-                  <th scope="col" className="py-2.5 px-3 bg-[#0d0f15]">Status</th>
-                  <th scope="col" className="py-2.5 px-3.5 bg-[#0d0f15] text-right">Inspect</th>
+                  <th scope="col" className="py-2.5 px-3.5 bg-[#FAF9F6]">Entity</th>
+                  <th scope="col" className="py-2.5 px-3 bg-[#FAF9F6]">Attribute</th>
+                  <th scope="col" className="py-2.5 px-3 bg-[#FAF9F6]">Value</th>
+                  <th scope="col" className="py-2.5 px-3 bg-[#FAF9F6]">Context</th>
+                  <th scope="col" className="py-2.5 px-3 bg-[#FAF9F6]">Validity</th>
+                  <th scope="col" className="py-2.5 px-3 bg-[#FAF9F6]">Source</th>
+                  <th scope="col" className="py-2.5 px-3 bg-[#FAF9F6]">Confidence</th>
+                  <th scope="col" className="py-2.5 px-3 bg-[#FAF9F6]">Status</th>
+                  <th scope="col" className="py-2.5 px-3.5 bg-[#FAF9F6] text-right">Inspect</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#1b202e]">
+              <tbody className="divide-y divide-[#EFECE6]">
                 {memories.map((m) => {
                   const selected = selectedMemoryId === m.id;
                   const conf = Number(m.confidence_score || 0);
@@ -292,61 +293,59 @@ export function MemoryExplorerPage() {
                       key={m.id}
                       className={`transition-colors ${
                         selected
-                          ? "bg-[#5ea2ff]/10"
+                          ? "bg-[#E8F0EC]"
                           : muted
-                          ? "bg-[#0f1219]/60 hover:bg-[#171b26]"
-                          : "hover:bg-[#171b26]"
+                          ? "bg-[#FAF9F6]/70 hover:bg-[#F3F2EE]"
+                          : "hover:bg-[#FAF9F6]"
                       }`}
                     >
                       <th
                         scope="row"
-                        className="py-2.5 px-3.5 font-medium text-[#f1f4f9] bg-[#12151d]"
+                        className={`py-3 px-3.5 font-medium text-[#292927] whitespace-nowrap ${
+                          selected ? "bg-[#E8F0EC]" : "bg-[#FFFFFF]"
+                        }`}
                       >
                         {m.entity_name || m.entity_id}
                       </th>
-                      <td data-label="Attribute" className="py-2.5 px-3 mm-mono text-xs text-[#5ea2ff]">
+                      <td data-label="Attribute" className="py-3 px-3 mm-mono text-xs text-[#477B70]">
                         {m.attribute}
                       </td>
                       <td
                         data-label="Value"
-                        className={`py-2.5 px-3 font-medium ${
-                          muted ? "text-[#9ca6bd]" : "text-[#f1f4f9]"
+                        className={`py-3 px-3 font-medium ${
+                          muted ? "text-[#68675F]" : "text-[#292927]"
                         }`}
                       >
                         {m.value}
                       </td>
-                      <td data-label="Context" className="py-2.5 px-3 text-xs">
-                        <span className="rounded-[6px] border border-[#252b3b] bg-[#0b0d13] px-2 py-0.5 text-[#b6c0d4]">
+                      <td data-label="Context" className="py-3 px-3 text-xs">
+                        <span className="rounded-[6px] border border-[#E9E7E0] bg-[#FAF9F6] px-2 py-0.5 text-[#52514B]">
                           {m.context}
                         </span>
                       </td>
-                      <td data-label="Validity" className="py-2.5 px-3 mm-mono mm-tabular text-[11px] text-[#b6c0d4] whitespace-nowrap">
-                        {m.valid_from || "?"} → {m.valid_to || "Present"}
+                      <td
+                        data-label="Validity"
+                        title={`${m.valid_from || "Unspecified"} → ${m.valid_to || "Present"}`}
+                        className="py-3 px-3 mm-mono mm-tabular text-[11px] text-[#5C5B55] whitespace-nowrap"
+                      >
+                        {formatTemporalValue(m.valid_from, "—")} → {formatTemporalValue(m.valid_to, "Present")}
                       </td>
-                      <td data-label="Source" className="py-2.5 px-3 text-xs text-[#b6c0d4]">
+                      <td data-label="Source" className="py-3 px-3 text-xs text-[#45443E]">
                         {m.source_name || m.source_type || m.source_id.slice(0, 8)}
                       </td>
-                      <td data-label="Confidence" className="py-2.5 px-3 mm-mono mm-tabular text-xs text-[#f1f4f9]">
-                        <div className="flex items-center gap-2">
-                          <span>{conf.toFixed(2)}</span>
-                          <div className="hidden xl:block h-1.5 w-10 rounded-full bg-[#202534] overflow-hidden">
-                            <div
-                              className="h-full rounded-full bg-[#5ea2ff]"
-                              style={{ width: `${Math.min(100, Math.max(0, conf * 100))}%` }}
-                            />
-                          </div>
-                        </div>
+                      <td data-label="Confidence" className="py-3 px-3 mm-mono mm-tabular text-xs font-medium text-[#3D3C38]">
+                        {conf.toFixed(2)}
                       </td>
-                      <td data-label="Status" className="py-2.5 px-3">
+                      <td data-label="Status" className="py-3 px-3">
                         <StatusBadge value={m.status} />
                       </td>
-                      <td data-label="Inspect" className="py-2.5 px-3.5 text-right">
+                      <td data-label="Inspect" className="py-3 px-3.5 text-right whitespace-nowrap">
                         <Button
                           variant="secondary"
                           size="xs"
                           onClick={() => inspectProvenance(m.id)}
                         >
-                          <Eye className="h-3 w-3 text-[#5ea2ff]" aria-hidden="true" />
+                          <Eye className="h-3 w-3 text-[#68675F]" aria-hidden="true" />
                           Provenance
                         </Button>
                       </td>

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import re
 import threading
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional, Tuple
@@ -101,6 +102,7 @@ class MemoryService:
         results: List[Dict[str, Any]] = []
         pending_vectors: List[Tuple[str, str]] = []
         self._batch_state.pending_vectors = pending_vectors
+        self._batch_state.needs_vector_rebuild = False
         try:
             with self.repo.db.transaction():
                 source = self.repo.create_source(
@@ -120,14 +122,18 @@ class MemoryService:
                     )
                     results.append(res)
 
-                for mem_id, embed_text in pending_vectors:
-                    self.vector_store.add_memory(mem_id, embed_text)
-                self.graph_store.rebuild()
+                if getattr(self._batch_state, "needs_vector_rebuild", False):
+                    self.reconcile_indexes()
+                else:
+                    for mem_id, embed_text in pending_vectors:
+                        self.vector_store.add_memory(mem_id, embed_text)
+                    self.graph_store.rebuild()
         except Exception:
             self._safe_reconcile_indexes()
             raise
         finally:
             self._batch_state.pending_vectors = None
+            self._batch_state.needs_vector_rebuild = False
 
         primary = results[0]
         return {
@@ -172,6 +178,45 @@ class MemoryService:
             self._safe_reconcile_indexes()
             raise
 
+    def _is_independent_source(self, target_mem: MemoryRecord, new_source: SourceRecord) -> bool:
+        """Return True only when new_source is genuinely distinct from existing provenance on target_mem."""
+        known_source_ids = [target_mem.source_id]
+        for op in self.repo.list_operations(memory_id=target_mem.id):
+            for sid in re.findall(r"\[source_id:([^\]]+)\]", op.explanation or ""):
+                sid_clean = sid.strip()
+                if sid_clean and sid_clean not in known_source_ids:
+                    known_source_ids.append(sid_clean)
+
+        new_type = new_source.source_type.strip().lower()
+        new_name = new_source.source_name.strip().lower()
+
+        for sid in known_source_ids:
+            if sid == new_source.id:
+                return False
+            existing_src = self.repo.get_source(sid)
+            if existing_src is None:
+                continue
+            old_type = existing_src.source_type.strip().lower()
+            old_name = existing_src.source_name.strip().lower()
+            if old_type == new_type and old_name == new_name:
+                return False
+
+        return True
+
+    def _select_canonical_match(self, memory_ids: List[str], incoming_context: str) -> Optional[MemoryRecord]:
+        matches = [self.repo.get_memory(mid) for mid in memory_ids]
+        valid = [m for m in matches if m is not None]
+        if not valid:
+            return None
+        ctx_low = incoming_context.strip().lower()
+        for m in valid:
+            if m.context.strip().lower() == ctx_low:
+                return m
+        for m in valid:
+            if m.status == MemoryStatus.ACTIVE:
+                return m
+        return valid[0]
+
     def _process_single_fact(
         self,
         fact: ExtractedFact,
@@ -198,7 +243,13 @@ class MemoryService:
             new_source=source,
         )
 
-        same_count = sum(1 for c in comparisons if c.relation == ConflictRelation.SAME_FACT)
+        independent_same = [
+            c
+            for c in comparisons
+            if c.relation == ConflictRelation.SAME_FACT
+            and c.existing_memory is not None
+            and self._is_independent_source(c.existing_memory, source)
+        ]
         has_conflict = any(
             c.relation in (ConflictRelation.CONTRADICTION, ConflictRelation.UNCERTAIN)
             for c in comparisons
@@ -208,7 +259,7 @@ class MemoryService:
             fact=fact,
             source=source,
             entity_match_confidence=ent_res.match_confidence,
-            confirmations=same_count,
+            confirmations=len(independent_same),
             has_conflict=has_conflict,
         )
 
@@ -219,6 +270,79 @@ class MemoryService:
             new_source=source,
             conflict_review_threshold=self.conflict_review_threshold,
         )
+
+        # Duplicate corroboration: consolidate onto canonical existing memory without inserting a duplicate row
+        if (
+            decision.action == ResolutionAction.COEXIST
+            and decision.relation_detected == ConflictRelation.SAME_FACT
+            and decision.details.get("is_duplicate_corroboration")
+            and decision.affected_memory_ids
+        ):
+            target_mem = self._select_canonical_match(decision.affected_memory_ids, fact.context)
+            if target_mem is not None:
+                independent = self._is_independent_source(target_mem, source)
+                refined_context = (
+                    fact.context
+                    if target_mem.context.strip().lower() == "general"
+                    and fact.context.strip().lower() != "general"
+                    else None
+                )
+                updated_confidence = (
+                    round(min(0.99, target_mem.confidence_score + 0.04), 3)
+                    if independent
+                    else target_mem.confidence_score
+                )
+                updated_mem = (
+                    self.repo.transition_memory_state(
+                        memory_id=target_mem.id,
+                        confidence_score=updated_confidence if independent else None,
+                        context=refined_context,
+                    )
+                    or target_mem
+                )
+
+                note_parts = [
+                    decision.reason,
+                    f"Source '{source.source_name}' ({source.source_type}) [source_id:{source.id}].",
+                ]
+                if refined_context:
+                    note_parts.append(f"Refined context from 'general' to '{refined_context}'.")
+                if not independent:
+                    note_parts.append("Repeated source; confidence unchanged.")
+                op_explanation = " ".join(note_parts)
+
+                self.repo.create_operation(
+                    new_memory_id=updated_mem.id,
+                    action=ResolutionAction.COEXIST,
+                    affected_memory_ids=[updated_mem.id],
+                    explanation=op_explanation,
+                    confidence_score=updated_mem.confidence_score,
+                )
+
+                pending_vectors = getattr(self._batch_state, "pending_vectors", None)
+                if pending_vectors is not None:
+                    if refined_context:
+                        self._batch_state.needs_vector_rebuild = True
+                else:
+                    if refined_context:
+                        self.reconcile_indexes()
+                    else:
+                        self.graph_store.rebuild()
+
+                return {
+                    "memory_id": updated_mem.id,
+                    "entity_id": entity.id,
+                    "entity_name": entity.canonical_name,
+                    "ambiguous_entity_candidates": ent_res.ambiguous_candidates,
+                    "extracted_fact": fact.model_dump(),
+                    "action": decision.action.value,
+                    "affected_memories": [updated_mem.model_dump()],
+                    "explanation": op_explanation,
+                    "confidence": updated_mem.confidence_score,
+                    "confidence_breakdown": updated_mem.confidence_breakdown or breakdown,
+                    "status": updated_mem.status.value,
+                    "corroborated_existing": True,
+                }
 
         # Persist new memory (never overwrite existing memory rows)
         new_memory = self.repo.create_memory(

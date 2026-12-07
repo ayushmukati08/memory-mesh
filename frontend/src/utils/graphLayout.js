@@ -2,55 +2,55 @@ import { MarkerType } from "@xyflow/react";
 
 export const NODE_COLORS = {
   ENTITY: {
-    bg: "#0e1726",
-    border: "#5ea2ff",
-    accent: "#5ea2ff",
-    badgeBg: "rgb(94 162 255 / 0.14)",
-    badgeText: "#8fc0ff",
-    text: "#f1f4f9",
+    bg: "#E8F0EC",
+    border: "#477B70",
+    accent: "#477B70",
+    badgeBg: "#D7E6DF",
+    badgeText: "#2F584F",
+    text: "#292927",
   },
   MEMORY: {
-    bg: "#12151d",
-    border: "#46506e",
-    accent: "#94a3b8",
-    badgeBg: "rgb(148 163 184 / 0.14)",
-    badgeText: "#cbd5e1",
-    text: "#f1f4f9",
+    bg: "#FFFFFF",
+    border: "#DCDAD1",
+    accent: "#68675F",
+    badgeBg: "#F3F2EE",
+    badgeText: "#5C5B55",
+    text: "#292927",
   },
   SOURCE: {
-    bg: "#0e1815",
-    border: "#34d399",
-    accent: "#34d399",
-    badgeBg: "rgb(52 211 153 / 0.14)",
-    badgeText: "#6ee7b7",
-    text: "#ecfdf5",
+    bg: "#EDF3F6",
+    border: "#5A8296",
+    accent: "#5A8296",
+    badgeBg: "#DCE8EE",
+    badgeText: "#39596A",
+    text: "#292927",
   },
   CONTEXT: {
-    bg: "#161426",
-    border: "#a78bfa",
-    accent: "#a78bfa",
-    badgeBg: "rgb(167 139 250 / 0.14)",
-    badgeText: "#c4b5fd",
-    text: "#f5f3ff",
+    bg: "#FBF4E4",
+    border: "#C99A3B",
+    accent: "#C99A3B",
+    badgeBg: "#F4E7C8",
+    badgeText: "#7C5515",
+    text: "#292927",
   },
   CONFLICT: {
-    bg: "#1c1016",
-    border: "#fb7185",
-    accent: "#fb7185",
-    badgeBg: "rgb(251 113 133 / 0.14)",
-    badgeText: "#fda4af",
-    text: "#fff1f2",
+    bg: "#FCEEEE",
+    border: "#C2635B",
+    accent: "#C2635B",
+    badgeBg: "#F7DCDA",
+    badgeText: "#8E352E",
+    text: "#292927",
   },
 };
 
 export const EDGE_COLORS = {
-  HAS_ATTRIBUTE: "#5ea2ff",
-  SUPPORTED_BY: "#34d399",
-  SUPERSEDES: "#a78bfa",
-  CONFLICTS_WITH: "#fb7185",
-  VALID_IN_CONTEXT: "#818cf8",
-  RELATED_TO: "#2dd4bf",
-  SUPPORTS: "#34d399",
+  HAS_ATTRIBUTE: "#477B70",
+  SUPPORTED_BY: "#5A8296",
+  SUPERSEDES: "#8F6018",
+  CONFLICTS_WITH: "#C2635B",
+  VALID_IN_CONTEXT: "#C99A3B",
+  RELATED_TO: "#477B70",
+  SUPPORTS: "#2E6F56",
 };
 
 export const NODE_WIDTH = 236;
@@ -95,11 +95,11 @@ export function layoutGraph(rawNodes, rawEdges, { selectedNodeId = "" } = {}) {
       const isHistoricalMemory = ntype === "MEMORY" && n.status === "HISTORICAL";
 
       const borderColor = isDisputedMemory
-        ? "#fb7185"
+        ? "#C2635B"
         : isActiveMemory
-        ? "#34d399"
+        ? "#477B70"
         : isHistoricalMemory
-        ? "#32394f"
+        ? "#DCDAD1"
         : palette.border;
 
       const isSelected = selectedNodeId === n.id;
@@ -130,7 +130,7 @@ export function layoutGraph(rawNodes, rawEdges, { selectedNodeId = "" } = {}) {
   });
 
   const flowEdges = rawEdges.map((e) => {
-    const color = EDGE_COLORS[e.edge_type] || "#64748b";
+    const color = EDGE_COLORS[e.edge_type] || "#68675F";
     const highlighted =
       selectedNodeId && (e.source === selectedNodeId || e.target === selectedNodeId);
     const dimmed = Boolean(selectedNodeId && !highlighted);
@@ -140,21 +140,21 @@ export function layoutGraph(rawNodes, rawEdges, { selectedNodeId = "" } = {}) {
       source: e.source,
       target: e.target,
       type: "smoothstep",
-      label: e.label || e.edge_type,
+      label: e.edge_type === "HAS_ATTRIBUTE" ? "" : e.label || e.edge_type,
       animated: e.edge_type === "CONFLICTS_WITH",
       style: {
         stroke: color,
-        strokeWidth: highlighted ? 2.4 : 1.5,
-        opacity: dimmed ? 0.22 : highlighted ? 1 : 0.78,
+        strokeWidth: highlighted ? 2 : 1.35,
+        opacity: dimmed ? 0.25 : highlighted ? 1 : 0.82,
       },
       labelStyle: {
-        fill: highlighted ? "#f1f4f9" : "#9ca6bd",
-        fontSize: 10,
+        fill: highlighted ? "#292927" : "#4E4D47",
+        fontSize: 10.5,
         fontWeight: highlighted ? 600 : 500,
       },
       labelBgStyle: {
-        fill: "#0d0f15",
-        fillOpacity: dimmed ? 0.35 : 0.92,
+        fill: "#FAF9F6",
+        fillOpacity: dimmed ? 0.55 : 0.96,
       },
       labelBgPadding: [6, 3],
       labelBgBorderRadius: 4,

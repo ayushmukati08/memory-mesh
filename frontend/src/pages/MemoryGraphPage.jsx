@@ -149,15 +149,15 @@ export function MemoryGraphPage() {
   const hasFilters = selectedEntityId !== "ALL" || statusFilter !== "ALL" || Boolean(searchText);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       {/* Control & Legend Header */}
-      <section className="rounded-[12px] border border-[#202534] bg-[#12151d] p-4 space-y-3">
+      <section className="rounded-[12px] border border-[#E9E7E0] bg-[#F7F6F2] p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-start gap-2.5">
-            <Network className="h-4 w-4 text-[#5ea2ff] mt-0.5 shrink-0" aria-hidden="true" />
+            <Network className="h-4 w-4 text-[#477B70] mt-0.5 shrink-0" aria-hidden="true" />
             <div>
-              <h2 className="text-[14px] font-semibold text-[#f1f4f9]">Knowledge Topology</h2>
-              <p className="text-xs text-[#8a94aa] mt-0.5">
+              <h2 className="text-[14px] font-semibold text-[#292927]">Knowledge Topology</h2>
+              <p className="text-xs text-[#68675F] mt-0.5">
                 Click any node to highlight its neighborhood and inspect connected provenance edges.
               </p>
             </div>
@@ -165,14 +165,14 @@ export function MemoryGraphPage() {
 
           <div className="flex flex-wrap items-center gap-2.5">
             <div className="flex items-center gap-1.5">
-              <label htmlFor="graph-entity" className="text-xs text-[#8a94aa]">
+              <label htmlFor="graph-entity" className="text-xs text-[#68675F]">
                 Scope:
               </label>
               <select
                 id="graph-entity"
                 value={selectedEntityId}
                 onChange={(e) => updateGraphFilters({ selectedEntityId: e.target.value })}
-                className="rounded-[8px] border border-[#32394f] bg-[#0b0d13] px-2.5 py-1.5 text-xs text-[#f1f4f9] min-h-[34px]"
+                className="rounded-[8px] border border-[#E9E7E0] bg-[#FFFFFF] px-2.5 py-1.5 text-xs text-[#292927] min-h-[34px]"
               >
                 <option value="ALL">Full Memory Graph</option>
                 {entities.map((ent) => (
@@ -184,14 +184,14 @@ export function MemoryGraphPage() {
             </div>
 
             <div className="flex items-center gap-1.5">
-              <label htmlFor="graph-status" className="text-xs text-[#8a94aa]">
+              <label htmlFor="graph-status" className="text-xs text-[#68675F]">
                 Status:
               </label>
               <select
                 id="graph-status"
                 value={statusFilter}
                 onChange={(e) => updateGraphFilters({ statusFilter: e.target.value })}
-                className="rounded-[8px] border border-[#32394f] bg-[#0b0d13] px-2.5 py-1.5 text-xs text-[#f1f4f9] min-h-[34px]"
+                className="rounded-[8px] border border-[#E9E7E0] bg-[#FFFFFF] px-2.5 py-1.5 text-xs text-[#292927] min-h-[34px]"
               >
                 <option value="ALL">All Statuses</option>
                 <option value="ACTIVE">ACTIVE</option>
@@ -201,7 +201,7 @@ export function MemoryGraphPage() {
             </div>
 
             <div className="flex items-center gap-1.5">
-              <label htmlFor="graph-search" className="text-xs text-[#8a94aa]">
+              <label htmlFor="graph-search" className="text-xs text-[#68675F]">
                 Filter:
               </label>
               <input
@@ -210,7 +210,7 @@ export function MemoryGraphPage() {
                 value={searchText}
                 onChange={(e) => updateGraphFilters({ searchText: e.target.value })}
                 placeholder="Search nodes..."
-                className="rounded-[8px] border border-[#32394f] bg-[#0b0d13] px-2.5 py-1.5 text-xs text-[#f1f4f9] placeholder:text-[#6f788f] w-36 min-h-[34px]"
+                className="rounded-[8px] border border-[#E9E7E0] bg-[#FFFFFF] px-2.5 py-1.5 text-xs text-[#292927] placeholder:text-[#77766F] w-36 min-h-[34px]"
               />
             </div>
 
@@ -224,14 +224,14 @@ export function MemoryGraphPage() {
         </div>
 
         {/* Semantic Legend */}
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-[#1d2230] text-[11px]">
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-[#E9E7E0] text-[11px]">
           <div className="flex flex-wrap items-center gap-2">
             {LEGEND_TYPES.map((t) => {
               const pal = NODE_COLORS[t];
               return (
                 <span
                   key={t}
-                  className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#202534] bg-[#0b0d13] px-2 py-0.5 text-[#b6c0d4]"
+                  className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#E9E7E0] bg-[#FFFFFF] px-2 py-0.5 text-[#5C5B55]"
                 >
                   <span
                     className="h-2 w-2 rounded-full"
@@ -243,7 +243,7 @@ export function MemoryGraphPage() {
               );
             })}
           </div>
-          <span className="mm-tabular text-[#8a94aa]">
+          <span className="mm-tabular text-[#68675F]">
             {flowNodes.length} nodes · {flowEdges.length} edges
           </span>
         </div>
@@ -256,7 +256,7 @@ export function MemoryGraphPage() {
         <div
           className={`${
             selectedRawNode ? "lg:col-span-8" : "lg:col-span-12"
-          } h-[460px] sm:h-[580px] rounded-[12px] border border-[#202534] bg-[#090b10] overflow-hidden`}
+          } h-[460px] sm:h-[580px] rounded-[12px] border border-[#E9E7E0] bg-[#FAF9F6] overflow-hidden`}
         >
           {loading && flowNodes.length === 0 ? (
             <div className="flex h-full flex-col items-center justify-center gap-3 p-6">
@@ -301,31 +301,35 @@ export function MemoryGraphPage() {
               }
               onPaneClick={() => setSelectedNodeId("")}
               fitView
+              fitViewOptions={{ padding: 0.22 }}
             >
-              <Background color="#1d2230" gap={24} size={1} />
+              <Background color="#DCDAD1" gap={24} size={1} />
               <Controls />
               <MiniMap
-                nodeColor={(n) => n.data?.palette?.accent || "#5ea2ff"}
-                maskColor="rgb(9 10 15 / 0.78)"
+                style={{ width: 152, height: 96 }}
+                nodeColor={(n) => n.data?.palette?.accent || "#477B70"}
+                nodeStrokeColor="#E9E7E0"
+                nodeBorderRadius={4}
+                maskColor="rgb(250 249 246 / 0.72)"
               />
             </ReactFlow>
           )}
         </div>
 
         {selectedRawNode && (
-          <aside className="lg:col-span-4 rounded-[12px] border border-[#202534] bg-[#12151d] p-4 flex flex-col gap-3 max-h-[580px] overflow-y-auto">
-            <div className="flex items-start justify-between gap-2 pb-3 border-b border-[#202534]">
+          <aside className="lg:col-span-4 rounded-[12px] border border-[#E9E7E0] bg-[#FFFFFF] p-4 flex flex-col gap-3 max-h-[580px] overflow-y-auto">
+            <div className="flex items-start justify-between gap-2 pb-3 border-b border-[#EFECE6]">
               <div className="min-w-0 space-y-1">
                 <div className="flex items-center gap-2">
-                  <span className="rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider bg-[#0b0d13] border border-[#2b3246] text-[#8fc0ff]">
+                  <span className="rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider bg-[#F3F2EE] border border-[#E9E7E0] text-[#477B70]">
                     {selectedRawNode.node_type}
                   </span>
                   {selectedRawNode.status && <StatusBadge value={selectedRawNode.status} />}
                 </div>
-                <h3 className="text-sm font-semibold text-[#f1f4f9] break-words">
+                <h3 className="text-sm font-semibold text-[#292927] break-words">
                   {selectedRawNode.label}
                 </h3>
-                <div className="text-[11px] mm-mono text-[#8a94aa] truncate">
+                <div className="text-[11px] mm-mono text-[#77766F] truncate">
                   {selectedRawNode.id}
                 </div>
               </div>
@@ -333,7 +337,7 @@ export function MemoryGraphPage() {
                 type="button"
                 aria-label="Close node inspector"
                 onClick={() => setSelectedNodeId("")}
-                className="min-h-[28px] min-w-[28px] inline-flex items-center justify-center rounded-[6px] text-[#8a94aa] hover:bg-[#1c212f] hover:text-white"
+                className="min-h-[28px] min-w-[28px] inline-flex items-center justify-center rounded-[6px] text-[#77766F] hover:bg-[#F3F2EE] hover:text-[#292927]"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -347,7 +351,7 @@ export function MemoryGraphPage() {
                   size="xs"
                   onClick={() => navigate("/timeline", { entity: selectedRawNode.id })}
                 >
-                  <Clock className="h-3 w-3 text-[#5ea2ff]" aria-hidden="true" />
+                  <Clock className="h-3 w-3 text-[#477B70]" aria-hidden="true" />
                   Open Timeline
                 </Button>
                 <Button
@@ -355,7 +359,7 @@ export function MemoryGraphPage() {
                   size="xs"
                   onClick={() => navigate("/memories", { entity: selectedRawNode.label })}
                 >
-                  <Database className="h-3 w-3 text-[#5ea2ff]" aria-hidden="true" />
+                  <Database className="h-3 w-3 text-[#477B70]" aria-hidden="true" />
                   Filter Explorer
                 </Button>
               </div>
@@ -368,7 +372,7 @@ export function MemoryGraphPage() {
                   size="xs"
                   onClick={() => navigate("/memories", { memory: selectedRawNode.id })}
                 >
-                  <Eye className="h-3 w-3 text-[#5ea2ff]" aria-hidden="true" />
+                  <Eye className="h-3 w-3 text-[#477B70]" aria-hidden="true" />
                   Inspect Provenance
                 </Button>
               </div>
@@ -376,11 +380,11 @@ export function MemoryGraphPage() {
 
             {/* Connected Edges */}
             <div className="space-y-2">
-              <div className="text-[11px] font-semibold uppercase tracking-wider text-[#8a94aa]">
+              <div className="text-[11px] font-semibold uppercase tracking-wider text-[#68675F]">
                 Connected Edges ({neighborEdges.length})
               </div>
               {neighborEdges.length === 0 ? (
-                <p className="text-xs text-[#8a94aa]">No visible edges for this node.</p>
+                <p className="text-xs text-[#68675F]">No visible edges for this node.</p>
               ) : (
                 <ul className="space-y-1.5">
                   {neighborEdges.map((edge) => {
@@ -392,15 +396,15 @@ export function MemoryGraphPage() {
                         <button
                           type="button"
                           onClick={() => setSelectedNodeId(peerId)}
-                          className="w-full rounded-[8px] border border-[#202534] bg-[#0b0d13] px-3 py-2 text-left hover:border-[#32394f] hover:bg-[#171b26] transition-colors"
+                          className="w-full rounded-[8px] border border-[#E9E7E0] bg-[#FAF9F6] px-3 py-2 text-left hover:border-[#DCDAD1] hover:bg-[#F3F2EE] transition-colors"
                         >
-                          <div className="flex items-center justify-between gap-2 text-[10px] mm-mono text-[#8a94aa]">
+                          <div className="flex items-center justify-between gap-2 text-[10px] mm-mono text-[#68675F]">
                             <span>
                               {isOutgoing ? "OUTGOING" : "INCOMING"} · {edge.edge_type}
                             </span>
                             <ArrowRight className="h-3 w-3 shrink-0" aria-hidden="true" />
                           </div>
-                          <div className="mt-0.5 text-xs font-medium text-[#f1f4f9] truncate">
+                          <div className="mt-0.5 text-xs font-medium text-[#292927] truncate">
                             {peer ? peer.label : peerId}
                           </div>
                         </button>

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { api } from "../src/services/api.js";
+import { formatRelativeTime } from "../src/utils/formatDate.js";
 import { layoutGraph, NODE_WIDTH } from "../src/utils/graphLayout.js";
 import {
   buildSearchString,
@@ -11,6 +12,16 @@ import {
   resolveInitialLocation,
   VALID_ROUTES,
 } from "../src/utils/router.js";
+import {
+  clampSidebarWidth,
+  readStoredSidebarCollapsed,
+  readStoredSidebarWidth,
+  SIDEBAR_COLLAPSED_STORAGE_KEY,
+  SIDEBAR_DEFAULT_WIDTH,
+  SIDEBAR_MAX_WIDTH,
+  SIDEBAR_MIN_WIDTH,
+  SIDEBAR_WIDTH_STORAGE_KEY,
+} from "../src/utils/sidebar.js";
 
 test("api.ingestFile sends observed_at when provided and omits when empty", async () => {
   const captured = [];
@@ -162,4 +173,35 @@ test("api conversation endpoints send expected methods, URLs, and payloads", asy
   } finally {
     globalThis.fetch = origFetch;
   }
+});
+
+test("sidebar width clamping and persistence helpers enforce bounds and restore state", () => {
+  assert.equal(clampSidebarWidth(100), SIDEBAR_MIN_WIDTH);
+  assert.equal(clampSidebarWidth(600), SIDEBAR_MAX_WIDTH);
+  assert.equal(clampSidebarWidth(315.6), 316);
+  assert.equal(clampSidebarWidth("invalid"), SIDEBAR_DEFAULT_WIDTH);
+
+  const backing = new Map();
+  const mockStorage = {
+    getItem: (k) => (backing.has(k) ? backing.get(k) : null),
+    setItem: (k, v) => backing.set(k, String(v)),
+  };
+
+  assert.equal(readStoredSidebarWidth(mockStorage), SIDEBAR_DEFAULT_WIDTH);
+  assert.equal(readStoredSidebarCollapsed(mockStorage), false);
+
+  mockStorage.setItem(SIDEBAR_WIDTH_STORAGE_KEY, "340");
+  mockStorage.setItem(SIDEBAR_COLLAPSED_STORAGE_KEY, "true");
+  assert.equal(readStoredSidebarWidth(mockStorage), 340);
+  assert.equal(readStoredSidebarCollapsed(mockStorage), true);
+
+  mockStorage.setItem(SIDEBAR_WIDTH_STORAGE_KEY, "120");
+  assert.equal(readStoredSidebarWidth(mockStorage), SIDEBAR_MIN_WIDTH);
+});
+
+test("formatRelativeTime returns compact readable labels", () => {
+  const now = Date.now();
+  assert.equal(formatRelativeTime(new Date(now - 10_000).toISOString()), "Just now");
+  assert.equal(formatRelativeTime(new Date(now - 5 * 60_000).toISOString()), "5m ago");
+  assert.equal(formatRelativeTime(""), "");
 });

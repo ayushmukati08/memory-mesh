@@ -4,6 +4,7 @@ import { api } from "../services/api";
 import { useWorkspace } from "../context/WorkspaceContext";
 import { StatusBadge } from "../components/StatusBadge";
 import { Button, EmptyState, ErrorBanner, SkeletonList } from "../components/UiPrimitives";
+import { formatTemporalValue } from "../utils/formatDate";
 
 export function MemoryTimelinePage() {
   const { timelineState, setTimelineState, refreshKey, updateRouteParams } = useWorkspace();
@@ -102,14 +103,14 @@ export function MemoryTimelinePage() {
   );
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       {/* Toolbar */}
-      <section className="rounded-[12px] border border-[#202534] bg-[#12151d] p-4 flex flex-wrap items-center justify-between gap-4">
+      <section className="rounded-[12px] border border-[#E9E7E0] bg-[#F7F6F2] p-4 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-start gap-2.5">
-          <Clock className="h-4 w-4 text-[#5ea2ff] mt-0.5 shrink-0" aria-hidden="true" />
+          <Clock className="h-4 w-4 text-[#477B70] mt-0.5 shrink-0" aria-hidden="true" />
           <div>
-            <h2 className="text-[14px] font-semibold text-[#f1f4f9]">Attribute Chronology</h2>
-            <p className="text-xs text-[#8a94aa] mt-0.5">
+            <h2 className="text-[14px] font-semibold text-[#292927]">Attribute Chronology</h2>
+            <p className="text-xs text-[#68675F] mt-0.5">
               Compare active state against superseded historical values derived from SQLite validity intervals.
             </p>
           </div>
@@ -117,14 +118,14 @@ export function MemoryTimelinePage() {
 
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-2">
-            <label htmlFor="timeline-entity" className="text-xs text-[#8a94aa]">
+            <label htmlFor="timeline-entity" className="text-xs text-[#77766F]">
               Entity:
             </label>
             <select
               id="timeline-entity"
               value={selectedEntityId}
               onChange={(e) => handleEntityChange(e.target.value)}
-              className="rounded-[8px] border border-[#32394f] bg-[#0b0d13] px-3 py-1.5 text-xs text-[#f1f4f9] min-w-[200px] min-h-[34px]"
+              className="rounded-[8px] border border-[#E9E7E0] bg-[#FFFFFF] px-3 py-1.5 text-xs text-[#292927] min-w-[200px] min-h-[34px]"
             >
               {entities.length === 0 ? (
                 <option value="">No entities stored yet</option>
@@ -139,7 +140,7 @@ export function MemoryTimelinePage() {
           </div>
 
           <div className="flex items-center gap-1.5">
-            <label htmlFor="timeline-date-filter" className="text-xs text-[#8a94aa]">
+            <label htmlFor="timeline-date-filter" className="text-xs text-[#77766F]">
               Date:
             </label>
             <div className="relative flex items-center">
@@ -149,14 +150,14 @@ export function MemoryTimelinePage() {
                 value={dateFilter}
                 onChange={(e) => handleDateFilterChange(e.target.value)}
                 placeholder="e.g. 2026-04"
-                className="rounded-[8px] border border-[#32394f] bg-[#0b0d13] px-3 py-1.5 text-xs text-[#f1f4f9] placeholder:text-[#6f788f] w-36 min-h-[34px]"
+                className="rounded-[8px] border border-[#E9E7E0] bg-[#FFFFFF] px-3 py-1.5 text-xs text-[#292927] placeholder:text-[#99978F] w-36 min-h-[34px]"
               />
               {dateFilter && (
                 <button
                   type="button"
                   aria-label="Clear date filter"
                   onClick={() => handleDateFilterChange("")}
-                  className="ms-1 min-h-[28px] min-w-[28px] inline-flex items-center justify-center rounded-[6px] text-[#8a94aa] hover:bg-[#1c212f] hover:text-white"
+                  className="ms-1 min-h-[28px] min-w-[28px] inline-flex items-center justify-center rounded-[6px] text-[#77766F] hover:bg-[#EFECE6] hover:text-[#292927]"
                 >
                   <X className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
@@ -165,7 +166,7 @@ export function MemoryTimelinePage() {
           </div>
 
           {timelineData && (
-            <span className="mm-tabular text-xs text-[#8a94aa]">
+            <span className="mm-tabular text-xs text-[#68675F]">
               {Object.keys(filteredTimelineByAttr).length} attributes · {totalEvents} records
             </span>
           )}
@@ -198,38 +199,32 @@ export function MemoryTimelinePage() {
           }
         />
       ) : (
-        <div className="space-y-4">
+        <div className="space-y-8 max-w-4xl">
           {Object.entries(filteredTimelineByAttr).map(([attr, items]) => (
-            <section
-              key={attr}
-              className="rounded-[12px] border border-[#202534] bg-[#12151d] p-5"
-            >
-              <div className="flex items-center justify-between gap-2 pb-3 mb-4 border-b border-[#202534]">
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-[#8a94aa]">
-                  Attribute: <span className="mm-mono text-[13px] text-[#5ea2ff] lowercase">{attr}</span>
+            <section key={attr} className="space-y-4">
+              <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#E9E7E0]">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-[#68675F]">
+                  Attribute:{" "}
+                  <span className="mm-mono text-[13px] text-[#477B70] lowercase font-semibold">
+                    {attr}
+                  </span>
                 </h3>
-                <span className="mm-tabular text-[11px] text-[#8a94aa]">
+                <span className="mm-tabular text-[11px] text-[#68675F]">
                   {items.length} event{items.length === 1 ? "" : "s"}
                 </span>
               </div>
 
-              <ol className="relative border-s border-[#283044] ms-3 space-y-4">
+              <ol className="relative border-s border-[#DCDAD1] ms-3 space-y-5">
                 {items.map((item) => {
                   const isActive = item.status === "ACTIVE";
                   const isDisputed = item.status === "DISPUTED";
                   const isHistorical = item.status === "HISTORICAL";
 
                   const nodeStyle = isActive
-                    ? "border-emerald-400/70 bg-[#121918] text-emerald-400"
+                    ? "border-[#2E6F56] bg-[#EAF3EE] text-[#2E6F56]"
                     : isDisputed
-                    ? "border-rose-400/70 bg-[#1b1216] text-rose-400"
-                    : "border-[#3b435c] bg-[#12151d] text-[#8a94aa]";
-
-                  const cardStyle = isActive
-                    ? "border-emerald-500/30 bg-[#0e1514]"
-                    : isDisputed
-                    ? "border-rose-500/35 bg-[#171014]"
-                    : "border-[#202534] bg-[#0b0d13]";
+                    ? "border-[#9F3D36] bg-[#FCEEEE] text-[#9F3D36]"
+                    : "border-[#C6C3B8] bg-[#FAF9F6] text-[#68675F]";
 
                   return (
                     <li key={item.id} className="ms-6">
@@ -245,39 +240,39 @@ export function MemoryTimelinePage() {
                         )}
                       </span>
 
-                      <div className={`rounded-[10px] border p-3.5 space-y-2 ${cardStyle}`}>
+                      <div className="pb-1 space-y-1.5">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div
                             className={`text-[15px] font-semibold ${
-                              isHistorical ? "text-[#9ca6bd]" : "text-[#f1f4f9]"
+                              isHistorical ? "text-[#68675F]" : "text-[#292927]"
                             }`}
                           >
                             {item.value}
                           </div>
                           <div className="flex items-center gap-2">
-                            <span className="rounded-[6px] border border-[#252b3b] bg-[#12151d] px-2 py-0.5 text-[11px] text-[#b6c0d4]">
+                            <span className="rounded-[6px] border border-[#E9E7E0] bg-[#FFFFFF] px-2 py-0.5 text-[11px] text-[#52514B]">
                               context: {item.context}
                             </span>
                             <StatusBadge value={item.status} />
                           </div>
                         </div>
 
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px] text-[#8a94aa] mm-tabular">
+                        <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-[11px] text-[#68675F] mm-tabular">
                           <div>
                             Valid From:{" "}
-                            <span className="mm-mono text-[#d6deeb]">
-                              {item.valid_from || "Unspecified"}
+                            <span title={item.valid_from || "Unspecified"} className="mm-mono text-[#3D3C38]">
+                              {formatTemporalValue(item.valid_from, "Unspecified")}
                             </span>
                           </div>
                           <div>
                             Valid To:{" "}
-                            <span className="mm-mono text-[#d6deeb]">
-                              {item.valid_to || "Current / Open"}
+                            <span title={item.valid_to || "Current / Open"} className="mm-mono text-[#3D3C38]">
+                              {formatTemporalValue(item.valid_to, "Current / Open")}
                             </span>
                           </div>
                           <div className="flex items-center gap-1 min-w-0">
-                            <FileText className="h-3 w-3 shrink-0" aria-hidden="true" />
-                            <span className="truncate text-[#d6deeb]">
+                            <FileText className="h-3 w-3 shrink-0 text-[#68675F]" aria-hidden="true" />
+                            <span className="truncate text-[#3D3C38]">
                               {item.source_name || item.source_type}
                             </span>
                           </div>

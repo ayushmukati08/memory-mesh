@@ -19,7 +19,6 @@
   }
 }
 
-/* Tabular numbers helper for dense counters, scores & timestamps */
 .mm-tabular {
   font-variant-numeric: tabular-nums;
 }
@@ -51,51 +50,47 @@
   text-decoration: none;
 }
 
-/* Accessible focus ring across all interactive elements */
 :where(a:any-link, button, input, select, textarea, [tabindex]):focus-visible {
   outline: 2px solid var(--mm-accent);
   outline-offset: 2px;
 }
 
-/* Validation border only after user interaction */
 :is(input, textarea, select):user-invalid {
   border-color: var(--mm-danger);
 }
 
-/* Prevent page scroll chaining beneath modal <dialog> (modern-web-guidance: dialog) */
+/* Modal <dialog> scroll containment & restrained light backdrop */
 dialog:modal {
   overscroll-behavior: contain;
 }
 
 dialog::backdrop {
-  background-color: rgb(3 5 10 / 0);
+  background-color: rgb(41 41 39 / 0);
   overflow: hidden;
   overscroll-behavior: contain;
   transition-property: background-color, display, overlay;
-  transition-duration: 0.2s;
+  transition-duration: 0.18s;
   transition-timing-function: ease-out;
   transition-behavior: allow-discrete;
 }
 
 dialog[open]:where(:not([data-closing]))::backdrop {
-  background-color: rgb(3 5 10 / 0.72);
-  backdrop-filter: blur(4px);
+  background-color: rgb(41 41 39 / 0.24);
 
   @starting-style {
-    background-color: rgb(3 5 10 / 0);
+    background-color: rgb(41 41 39 / 0);
   }
 }
 
-/* Top-layer animations (modern-web-guidance: animate-to-from-top-layer) */
 dialog.mm-dialog {
   opacity: 0;
   transition-property: opacity, transform, display, overlay;
-  transition-duration: 0.2s;
+  transition-duration: 0.18s;
   transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
   transition-behavior: allow-discrete;
 
   @media (prefers-reduced-motion: no-preference) {
-    transform: translateY(6px) scale(0.97);
+    transform: translateY(4px) scale(0.985);
   }
 }
 
@@ -110,7 +105,7 @@ dialog.mm-dialog[open]:where(:not([data-closing])) {
     transform: translateY(0) scale(1);
 
     @starting-style {
-      transform: translateY(6px) scale(0.97);
+      transform: translateY(4px) scale(0.985);
     }
   }
 }
@@ -133,15 +128,15 @@ dialog.mm-dialog[open]:where(:not([data-closing])) {
   position: fixed;
   inset: auto 1.25rem 1.25rem auto;
   margin: 0;
-  max-inline-size: min(24rem, calc(100dvw - 2rem));
+  max-inline-size: min(23rem, calc(100dvw - 2rem));
   opacity: 0;
   transition-property: opacity, transform, display, overlay;
-  transition-duration: 0.2s;
+  transition-duration: 0.18s;
   transition-timing-function: ease-out;
   transition-behavior: allow-discrete;
 
   @media (prefers-reduced-motion: no-preference) {
-    transform: translateY(8px);
+    transform: translateY(6px);
   }
 }
 
@@ -157,7 +152,7 @@ dialog.mm-dialog[open]:where(:not([data-closing])) {
     transform: translateY(0);
 
     @starting-style {
-      transform: translateY(8px);
+      transform: translateY(6px);
     }
   }
 }
@@ -196,11 +191,11 @@ dialog.mm-dialog[open]:where(:not([data-closing])) {
   }
 }
 
-/* Responsive table wrapper (modern-web-guidance: responsive-table) */
+/* Responsive table wrapper */
 .memory-table-wrapper {
   overflow: auto;
   max-inline-size: 100%;
-  max-block-size: min(640px, 72dvh);
+  max-block-size: min(660px, 74dvh);
   container-type: inline-size;
 }
 
@@ -237,7 +232,7 @@ dialog.mm-dialog[open]:where(:not([data-closing])) {
   }
 
   .memory-table tr {
-    margin-block-end: 0.875rem;
+    margin-block-end: 0.75rem;
     border: 1px solid var(--mm-border-subtle);
     border-radius: var(--mm-radius-lg);
     background: var(--mm-bg-surface);
@@ -256,19 +251,15 @@ dialog.mm-dialog[open]:where(:not([data-closing])) {
   .memory-table td::before {
     content: attr(data-label) ": ";
     font-weight: 600;
-    color: var(--mm-text-muted);
+    color: var(--mm-text-secondary);
   }
 }
 
-/* Nav active marker supporting Windows High Contrast / Forced Colors */
+/* Clean active nav styling (no glowing border or purple indicator) */
 .mm-nav-link[aria-current="page"] {
   background-color: var(--mm-accent-soft);
-  border-color: var(--mm-accent-border);
   color: var(--mm-text-primary);
-}
-
-.mm-nav-link[aria-current="page"] .mm-nav-indicator {
-  opacity: 1;
+  font-weight: 500;
 }
 
 @media (forced-colors: active) {
@@ -283,9 +274,9 @@ dialog.mm-dialog[open]:where(:not([data-closing])) {
   }
 }
 
-/* React Flow crisp obsidian styling */
+/* React Flow light paper styling */
 .react-flow__controls {
-  border: 1px solid var(--mm-border-control) !important;
+  border: 1px solid var(--mm-border-subtle) !important;
   border-radius: var(--mm-radius-md) !important;
   overflow: hidden !important;
   box-shadow: var(--mm-shadow-panel) !important;
@@ -299,12 +290,115 @@ dialog.mm-dialog[open]:where(:not([data-closing])) {
 }
 
 .react-flow__controls-button:hover {
-  background: var(--mm-bg-hover) !important;
+  background: var(--mm-bg-surface-2) !important;
   color: var(--mm-text-primary) !important;
 }
 
 .react-flow__minimap {
   background-color: var(--mm-bg-sidebar) !important;
-  border: 1px solid var(--mm-border-control) !important;
+  border: 1px solid var(--mm-border-subtle) !important;
   border-radius: var(--mm-radius-md) !important;
+}
+
+/* Viewport-locked workspace shell for chat vs natural document flow for other routes */
+.mm-app-locked {
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.mm-app-scroll {
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.mm-sidebar-shell {
+  height: 100vh;
+  height: 100dvh;
+}
+
+.mm-scroll-region {
+  scrollbar-gutter: stable;
+  overscroll-behavior: contain;
+  scroll-padding-bottom: 1rem;
+}
+
+.mm-chat-textarea {
+  resize: none;
+  max-height: 160px;
+}
+
+@supports (field-sizing: content) {
+  .mm-chat-textarea {
+    field-sizing: content;
+  }
+}
+
+body.mm-resizing-sidebar,
+body.mm-resizing-sidebar * {
+  cursor: col-resize !important;
+  user-select: none !important;
+}
+
+/* Mobile top-layer navigation drawer (<dialog>) */
+dialog.mm-drawer-dialog {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overflow: hidden;
+  opacity: 0;
+  transition-property: opacity, display, overlay;
+  transition-duration: 0.18s;
+  transition-timing-function: ease-out;
+  transition-behavior: allow-discrete;
+}
+
+dialog.mm-drawer-dialog[open]:where(:not([data-closing])) {
+  opacity: 1;
+
+  @starting-style {
+    opacity: 0;
+  }
+}
+
+dialog.mm-drawer-dialog .mm-drawer-sheet {
+  height: 100vh;
+  height: 100dvh;
+  transform: translateX(-100%);
+  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+dialog.mm-drawer-dialog[open]:where(:not([data-closing])) .mm-drawer-sheet {
+  transform: translateX(0);
+
+  @starting-style {
+    transform: translateX(-100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  dialog.mm-drawer-dialog,
+  dialog.mm-drawer-dialog .mm-drawer-sheet {
+    transition-duration: 0.08s;
+  }
+}
+
+.mm-app-header {
+  container-type: inline-size;
+}
+
+.mm-header-telemetry {
+  display: none;
+}
+
+@container (inline-size >= 680px) {
+  .mm-header-telemetry {
+    display: flex;
+  }
 }

@@ -215,9 +215,25 @@ ATTRIBUTE_SYNONYMS = {
     "manager": "manager",
     "maintainer": "maintainer",
     "backend framework": "backend_framework",
+    "frontend": "frontend_framework",
+    "frontend framework": "frontend_framework",
+    "frontend library": "frontend_framework",
+    "frontend tech": "frontend_framework",
+    "frontend technology": "frontend_framework",
+    "frontend stack": "frontend_framework",
+    "ui framework": "frontend_framework",
+    "client framework": "frontend_framework",
     "framework": "framework",
     "deployment platform": "deployment_platform",
+    "cloud platform": "deployment_platform",
+    "hosting platform": "deployment_platform",
     "hosted on": "deployment_platform",
+    "developer count": "developer_count",
+    "developers count": "developer_count",
+    "number of developers": "developer_count",
+    "headcount": "developer_count",
+    "team size": "developer_count",
+    "developer headcount": "developer_count",
     "start date": "start_date",
     "port": "port",
 }
@@ -341,6 +357,42 @@ CONTEXT_KEYWORDS = {
     "work": ("work", "office", "corporate"),
 }
 
+_ENVIRONMENT_CONTEXT_KEYS = frozenset({"production", "development", "staging", "testing"})
+_NON_ENVIRONMENT_CONTEXTS = frozenset(
+    {
+        "frontend",
+        "backend",
+        "database",
+        "framework",
+        "ui",
+        "frontend_framework",
+        "backend_framework",
+        "primary_programming_language",
+        "deployment_platform",
+        "tech_stack",
+        "stack",
+        "layer",
+    }
+)
+_ROLE_DEVELOPMENT_CLAUSE_RE = re.compile(
+    r"\b(?:leads?|led|manages?|managed|heads?|headed|oversees?|oversaw|directs?|directed|runs?)\s+"
+    r"(?:the\s+)?(?:development|engineering)\s+(?:of|for|on)\b",
+    re.IGNORECASE,
+)
+
+
+def _has_scoped_environment_cue(lowered: str, patterns: tuple[str, ...]) -> bool:
+    for pat in patterns:
+        escaped = re.escape(pat)
+        if re.search(
+            rf"(?:\b(?:in|for|under|during|on)\s+(?:the\s+)?{escaped}\b"
+            rf"|\b{escaped}\s+(?:environment|env|server|cluster|instance|deployment|setup|mode|tier|uses|runs)\b"
+            rf"|^\s*{escaped}\b)",
+            lowered,
+        ):
+            return True
+    return False
+
 
 def normalize_snake_case(raw_attr: Optional[str]) -> Optional[str]:
     """Generically convert any attribute or relationship phrase into lowercase snake_case."""
@@ -377,14 +429,40 @@ def normalize_attribute_name(raw_attr: str) -> str:
     return snake
 
 
-def infer_context_from_text(text: str, explicit_context: Optional[str] = None) -> str:
+def infer_context_from_text(
+    text: str,
+    explicit_context: Optional[str] = None,
+    attribute: Optional[str] = None,
+) -> str:
+    lowered = (text or "").lower()
+    attr_norm = normalize_snake_case(attribute) if attribute else None
+
     if explicit_context and explicit_context.strip() and explicit_context.strip().lower() != "general":
-        return explicit_context.strip().lower().replace("-", "_").replace(" ", "_")
-    lowered = text.lower()
+        norm_explicit = normalize_snake_case(explicit_context) or "general"
+        # Reject attribute/component words (e.g. "frontend") leaked into context unless explicitly an env
+        is_component_leak = norm_explicit in _NON_ENVIRONMENT_CONTEXTS or (
+            attr_norm and norm_explicit == attr_norm
+        )
+        # Reject "development" when clause is about leading/managing the development of an entity
+        is_role_dev_false_positive = (
+            norm_explicit == "development"
+            and _ROLE_DEVELOPMENT_CLAUSE_RE.search(lowered) is not None
+            and not _has_scoped_environment_cue(lowered, CONTEXT_KEYWORDS["development"])
+        )
+        if not is_component_leak and not is_role_dev_false_positive:
+            return norm_explicit
+
     for ctx_name, patterns in CONTEXT_KEYWORDS.items():
-        for pat in patterns:
-            if re.search(rf"\b{re.escape(pat)}\b", lowered):
+        if ctx_name in _ENVIRONMENT_CONTEXT_KEYS:
+            if ctx_name == "development" and _ROLE_DEVELOPMENT_CLAUSE_RE.search(lowered):
+                if not _has_scoped_environment_cue(lowered, patterns):
+                    continue
+            if _has_scoped_environment_cue(lowered, patterns):
                 return ctx_name
+        else:
+            for pat in patterns:
+                if re.search(rf"\b{re.escape(pat)}\b", lowered):
+                    return ctx_name
     return "general"
 
 
@@ -421,8 +499,13 @@ _QUESTION_STOP_CAPS = {
     "does", "did", "is", "was", "are", "were", "tell", "show", "list",
 }
 _POSSESSIVE_SUBUNIT_RE = re.compile(
-    r"\b([A-Z][A-Za-z0-9_-]*(?:\s+[A-Z][A-Za-z0-9_-]*)*)'s\s+"
+    r"\b([A-Z][A-Za-z0-9_-]*(?:\s+[A-Z][A-Za-z0-9_-]*)*)(?:'s|\u2019s|s'|s\u2019)\s+"
     r"([A-Za-z0-9_-]+(?:\s+[A-Za-z0-9_-]+){0,2}\s+(?:team|squad|group|unit|division|department))\b"
+)
+_OF_SUBUNIT_RE = re.compile(
+    r"\b(?:the\s+)?((?:[A-Za-z0-9_-]+)\s+(?:team|squad|group|unit|division|department))\s+of\s+"
+    r"([A-Z][A-Za-z0-9_-]*(?:\s+[A-Z][A-Za-z0-9_-]*)*)\b",
+    re.IGNORECASE,
 )
 
 
@@ -450,20 +533,36 @@ def normalize_query_attribute(raw_attr: Optional[str]) -> Optional[str]:
 
 
 def _extract_possessive_subunit(question: str) -> Optional[tuple[str, str, str]]:
-    """Extract (<parent>, <scope_unit>, '<parent>\\'s <scope_unit>') if present."""
+    """Extract (<parent>, <scope_unit>, '<parent> <scope_unit>') if present."""
     if not question:
         return None
-    m = _POSSESSIVE_SUBUNIT_RE.search(question)
-    if not m:
-        return None
-    parent_tokens = m.group(1).split()
+    normalized_q = question.replace("\u2019", "'").replace("\u2018", "'")
+    m = _POSSESSIVE_SUBUNIT_RE.search(normalized_q)
+    if m:
+        raw_parent = m.group(1)
+        if m.group(0).lower().startswith(f"{raw_parent.lower()}s' "):
+            raw_parent = f"{raw_parent}s"
+        scope_unit = m.group(2).strip()
+        full_fmt = f"{raw_parent}'s {scope_unit}"
+    else:
+        m_of = _OF_SUBUNIT_RE.search(normalized_q)
+        if not m_of:
+            return None
+        scope_unit = m_of.group(1).strip()
+        raw_parent = m_of.group(2).strip()
+        full_fmt = f"{raw_parent} {scope_unit}"
+
+    parent_tokens = raw_parent.split()
     while parent_tokens and parent_tokens[0].lower() in _QUESTION_STOP_CAPS:
         parent_tokens.pop(0)
     if not parent_tokens:
         return None
     parent = " ".join(parent_tokens)
-    scope_unit = m.group(2).strip()
-    return parent, scope_unit, f"{parent}'s {scope_unit}"
+    if m:
+        full_fmt = f"{parent}'s {scope_unit}"
+    else:
+        full_fmt = f"{parent} {scope_unit}"
+    return parent, scope_unit, full_fmt
 
 
 def _align_possessive_subunit_query(question: str, parsed: Dict[str, Any]) -> Dict[str, Any]:
@@ -492,6 +591,16 @@ def _align_possessive_subunit_query(question: str, parsed: Dict[str, Any]) -> Di
         ):
             parsed["attribute"] = "team_lead"
     return parsed
+
+
+def _clean_relational_target(raw_target: str) -> str:
+    cleaned = re.sub(
+        r"^(?:the\s+)?(?:development|engineering|design|product|technical\s+work|work)\s+(?:of|for|on)\s+",
+        "",
+        (raw_target or "").strip(),
+        flags=re.IGNORECASE,
+    )
+    return cleaned.strip(" .;,")
 
 
 def _infer_target_kind(target_entity: str) -> Optional[str]:
@@ -691,7 +800,8 @@ def normalize_relational_facts(
         # Single-fact active verb attribute: "<Person> | leads/manages/owns | <Target>"
         if attr_low in {"leads", "lead_of", "manages", "owns", "heads", "maintains"}:
             canon_attr = INVERTIBLE_VERB_ROLE_ATTRS[attr_low]
-            target_entity = _preserve_source_span(fact.value, clause_ref)
+            cleaned_target = _clean_relational_target(fact.value)
+            target_entity = _preserve_source_span(cleaned_target, clause_ref)
             fact = fact.model_copy(
                 update={
                     "entity": target_entity,
@@ -782,7 +892,9 @@ def _extract_version_value(raw_val: str) -> tuple[str, Optional[str]]:
 _ANAPHORIC_SUBJECTS = frozenset(
     {
         "it",
+        "its",
         "this",
+        "their",
         "the project",
         "the system",
         "the service",
@@ -830,8 +942,9 @@ def extract_facts_deterministic(text: str, reference_date: Optional[str] = None)
     if not text or not text.strip():
         return ExtractionResult(facts=[], extraction_method="rule_based")
 
-    # Split into sentences cleanly while preserving decimal numbers like 3.10
-    raw_sentences = re.split(r"[;\n]+|\.(?!\d)(?:\s+|$)", text.strip())
+    # Split into sentences cleanly while preserving decimal numbers like 3.10,
+    # and split contrastive environment clauses like "..., while its staging environment uses SQLite."
+    raw_sentences = re.split(r"[;\n]+|\.(?!\d)(?:\s+|$)|,\s+while\s+", text.strip(), flags=re.IGNORECASE)
     facts: List[ExtractedFact] = []
     active_subject: Optional[str] = None
 
@@ -986,7 +1099,7 @@ def extract_facts_deterministic(text: str, reference_date: Optional[str] = None)
                         raw_clause=sent,
                     )
 
-        # Relational Pattern R3 (active verb): "<Person> leads/manages/owns/heads/maintains <Target>"
+        # Relational Pattern R3 (active verb): "<Person> leads/manages/owns/heads/maintains [the development of] <Target>"
         if extracted is None:
             m_active_rel = re.match(
                 r"^(.+?)\s+(?:(?:currently|now|previously|formerly|also)\s+)?(leads|lead|led|manages|manage|managed|owns|owned|heads|headed|maintains|maintained)\s+(?!to\b)(.+)$",
@@ -996,7 +1109,8 @@ def extract_facts_deterministic(text: str, reference_date: Optional[str] = None)
             if m_active_rel:
                 person_val = m_active_rel.group(1).strip()
                 verb = m_active_rel.group(2).lower()
-                target_ent = _resolve_anaphoric_subject(_clean_value_trailing_clauses(m_active_rel.group(3)), active_subject)
+                raw_target = _clean_relational_target(_clean_value_trailing_clauses(m_active_rel.group(3)))
+                target_ent = _resolve_anaphoric_subject(raw_target, active_subject)
                 if target_ent and person_val:
                     base_attr = INVERTIBLE_VERB_ROLE_ATTRS[verb]
                     canon_attr = "team_lead" if base_attr == "project_lead" and _infer_target_kind(target_ent) == "team" else base_attr
@@ -1047,14 +1161,21 @@ def extract_facts_deterministic(text: str, reference_date: Optional[str] = None)
                     raw_clause=sent,
                 )
 
-        # Pattern 1: "<Entity> migrated/upgraded/switched/changed from <OldVal> to <NewVal>"
+        # Pattern 1: "<Entity> migrated/upgraded/switched/changed from <OldVal> to <NewVal>" or "replaced <OldVal> with <NewVal>"
         m_mig_from_to = re.match(
             r"^(.+?)\s+(?:has\s+)?(?:migrated|upgraded|switched|moved|transitioned|changed|updated)\s+from\s+(.+?)\s+to\s+(.+)$",
             cleaned_no_hedge,
             flags=re.IGNORECASE,
+        ) or re.match(
+            r"^(.+?)\s+(?:has\s+)?replaced\s+(.+?)\s+with\s+(.+)$",
+            cleaned_no_hedge,
+            flags=re.IGNORECASE,
         )
         if m_mig_from_to:
-            ent = m_mig_from_to.group(1).strip()
+            ent = _resolve_anaphoric_subject(
+                re.sub(r"^(?:in|for)\s+(?:production|prod|staging|stage|development|dev|testing|qa)\s*,\s*", "", m_mig_from_to.group(1).strip(), flags=re.IGNORECASE),
+                active_subject,
+            )
             old_raw = _clean_value_trailing_clauses(m_mig_from_to.group(2))
             new_raw = _clean_value_trailing_clauses(m_mig_from_to.group(3))
             new_val, attr_hint = _extract_version_value(new_raw)
@@ -1224,6 +1345,110 @@ def extract_facts_deterministic(text: str, reference_date: Optional[str] = None)
                         raw_clause=sent,
                     )
 
+        # Pattern 4d: "<Val> is/are used for/as <Entity's/its> frontend" or "(The) frontend of <Entity> is built using <Val>"
+        if extracted is None:
+            m_fe_passive = re.match(
+                r"^(.+?)\s+(?:is|are|was)\s+(?:currently\s+)?used\s+(?:for|as|in)\s+(?:(.+?)'s\s+|(its|their|the)\s+)?frontend(?:\s+(?:of|for)\s+(.+))?$",
+                cleaned_no_hedge,
+                flags=re.IGNORECASE,
+            )
+            if m_fe_passive:
+                fe_val = _clean_value_trailing_clauses(m_fe_passive.group(1))
+                fe_target_raw = (
+                    m_fe_passive.group(2)
+                    or m_fe_passive.group(4)
+                    or m_fe_passive.group(3)
+                    or ""
+                ).strip()
+                fe_ent = _resolve_anaphoric_subject(fe_target_raw, active_subject)
+                if fe_ent and fe_val and fe_ent.lower() not in _ANAPHORIC_SUBJECTS:
+                    extracted = ExtractedFact(
+                        entity=fe_ent,
+                        entity_type=infer_entity_type(fe_ent, sent),
+                        attribute="frontend_framework",
+                        value=fe_val,
+                        context=infer_context_from_text(sent, attribute="frontend_framework"),
+                        valid_from=valid_from,
+                        valid_to=valid_to,
+                        is_historical=is_historical or (" was " in f" {cleaned_no_hedge.lower()} "),
+                        is_explicit_update=is_explicit_update,
+                        is_negation=is_negation,
+                        is_uncertain=is_uncertain,
+                        extraction_confidence=0.60 if is_uncertain else 0.90,
+                        raw_clause=sent,
+                    )
+
+        if extracted is None:
+            m_fe_built = re.match(
+                r"^(?:the\s+)?frontend(?:\s+framework)?\s+(?:of|for)\s+(.+?)\s+(?:is|are|was)\s+(?:built\s+(?:using|with)|using|powered\s+by)\s+(.+)$",
+                cleaned_no_hedge,
+                flags=re.IGNORECASE,
+            )
+            if m_fe_built:
+                fe_ent = _resolve_anaphoric_subject(m_fe_built.group(1).strip(), active_subject)
+                fe_val = _clean_value_trailing_clauses(m_fe_built.group(2))
+                if fe_ent and fe_val and fe_ent.lower() not in _ANAPHORIC_SUBJECTS:
+                    extracted = ExtractedFact(
+                        entity=fe_ent,
+                        entity_type=infer_entity_type(fe_ent, sent),
+                        attribute="frontend_framework",
+                        value=fe_val,
+                        context=infer_context_from_text(sent, attribute="frontend_framework"),
+                        valid_from=valid_from,
+                        valid_to=valid_to,
+                        is_historical=is_historical or (" was " in f" {cleaned_no_hedge.lower()} "),
+                        is_explicit_update=is_explicit_update,
+                        is_negation=is_negation,
+                        is_uncertain=is_uncertain,
+                        extraction_confidence=0.60 if is_uncertain else 0.90,
+                        raw_clause=sent,
+                    )
+
+        # Pattern 5b: "<Entity/Its> <env> environment uses/runs <Val>"
+        if extracted is None:
+            m_env_uses = re.match(
+                r"^(?:(.+?)(?:'s)?\s+)?(production|prod|staging|stage|development|dev|testing|qa)\s+environment\s+(?:currently\s+)?(uses|use|used|runs|run|ran)\s+(.+)$",
+                cleaned_no_hedge,
+                flags=re.IGNORECASE,
+            )
+            if m_env_uses:
+                subj_raw = (m_env_uses.group(1) or "its").strip()
+                if subj_raw.lower() in {"its", "their", "the", "our", "it"}:
+                    subj_raw = "it"
+                env_ent = _resolve_anaphoric_subject(subj_raw, active_subject)
+                env_raw = m_env_uses.group(2).lower()
+                env_map = {
+                    "prod": "production",
+                    "production": "production",
+                    "stage": "staging",
+                    "staging": "staging",
+                    "dev": "development",
+                    "development": "development",
+                    "qa": "testing",
+                    "testing": "testing",
+                }
+                env_ctx = env_map.get(env_raw, "general")
+                verb_used = m_env_uses.group(3).lower()
+                raw_val = _clean_value_trailing_clauses(m_env_uses.group(4))
+                raw_val_clean, attr_hint = _extract_version_value(raw_val)
+                attr = attr_hint or _infer_attribute_from_value(raw_val)
+                if env_ent and attr and raw_val_clean and env_ent.lower() not in _ANAPHORIC_SUBJECTS:
+                    extracted = ExtractedFact(
+                        entity=env_ent,
+                        entity_type=infer_entity_type(env_ent, sent),
+                        attribute=attr,
+                        value=raw_val_clean,
+                        context=env_ctx,
+                        valid_from=valid_from,
+                        valid_to=valid_to,
+                        is_historical=is_historical or (verb_used in ("used", "ran") and not is_explicit_update),
+                        is_explicit_update=is_explicit_update,
+                        is_negation=is_negation,
+                        is_uncertain=is_uncertain,
+                        extraction_confidence=0.60 if is_uncertain else 0.89,
+                        raw_clause=sent,
+                    )
+
         # Pattern 5a: "<Entity> uses <Val> as (its|the|their) <AttrPhrase>"
         if extracted is None:
             m_uses_as = re.match(
@@ -1337,6 +1562,37 @@ def extract_facts_deterministic(text: str, reference_date: Optional[str] = None)
                         extraction_confidence=0.58 if is_uncertain else 0.86,
                         raw_clause=sent,
                     )
+
+        # Pattern 6c: "<Val> is/was the <known attribute phrase> of/for <Entity>"
+        if extracted is None:
+            m_val_attr_of = re.match(
+                r"^(.+?)\s+(?:is|was|are)\s+(?:the|a|an)\s+([a-z][a-z0-9\s_-]{1,45})\s+(?:of|for)\s+(.+)$",
+                cleaned_no_hedge,
+                flags=re.IGNORECASE,
+            )
+            if m_val_attr_of:
+                attr_phrase_norm = normalize_snake_case(m_val_attr_of.group(2))
+                spaced_attr = (attr_phrase_norm or "").replace("_", " ")
+                if spaced_attr in ATTRIBUTE_SYNONYMS or attr_phrase_norm in ATTRIBUTE_SYNONYMS:
+                    canon_attr = normalize_attribute_name(m_val_attr_of.group(2))
+                    val_clean = _clean_value_trailing_clauses(m_val_attr_of.group(1))
+                    ent_clean = _resolve_anaphoric_subject(_clean_value_trailing_clauses(m_val_attr_of.group(3)), active_subject)
+                    if ent_clean and canon_attr and val_clean:
+                        extracted = ExtractedFact(
+                            entity=ent_clean,
+                            entity_type=infer_entity_type(ent_clean, sent),
+                            attribute=canon_attr,
+                            value=val_clean,
+                            context=context,
+                            valid_from=valid_from,
+                            valid_to=valid_to,
+                            is_historical=is_historical or (" was " in f" {cleaned_no_hedge.lower()} "),
+                            is_explicit_update=is_explicit_update,
+                            is_negation=is_negation,
+                            is_uncertain=is_uncertain,
+                            extraction_confidence=0.58 if is_uncertain else 0.88,
+                            raw_clause=sent,
+                        )
 
         # Pattern 7: "<Entity> is/was <Status/Value>" e.g. "Server A is active"
         if extracted is None:
@@ -1581,8 +1837,8 @@ class GeminiProvider(BaseReasoningProvider):
                 "3) Relational Role & Ownership Attribution: When a statement says a person or agent holds a role, leadership, ownership, or management relationship for a target entity (project, team, service, system, initiative, product, organization), ALWAYS set entity=<target entity>, attribute=<canonical role such as project_lead, team_lead, tech_lead, owner, manager, maintainer>, and value=<person or agent>—even when the sentence starts with the person's name (e.g. '<Person> is the lead of <Target>', '<Person> is the project lead of <Target>', '<Person> leads <Target>', '<Target> is led by <Person>', 'The lead of <Target> is <Person>' all become entity=<Target>, attribute=project_lead, value=<Person>). "
                 "4) Resolve anaphoric references ('It', 'The project', 'The system') in multi-sentence passages to the primary entity established earlier in the passage. "
                 "5) If no validity date is stated, set valid_from and valid_to to null. "
-                "6) Infer concise canonical snake_case attribute names (e.g. primary_programming_language, python_version, database, backend_framework, start_date, project_lead, team_lead, deployment_platform, deployment_region, employer, operating_system, status). "
-                "7) Capture context per fact (e.g. production, development, consultant, full_time, or general). Default to 'general' unless a distinct situational, organizational, or environment context is explicitly stated. "
+                "6) Infer concise canonical snake_case attribute names (e.g. primary_programming_language, python_version, database, backend_framework, frontend_framework, start_date, project_lead, team_lead, deployment_platform, deployment_region, employer, operating_system, status). Always use frontend_framework (not frontend) for frontend technologies. "
+                "7) Capture context per fact (e.g. production, development, staging, consultant, full_time, or general). Default to 'general' unless a distinct situational, organizational, or operational environment context is explicitly stated. Never treat architectural component names like 'frontend' or leadership phrases like 'leads the development of' as context. "
                 "8) Set is_explicit_update=true only if text states migration, upgrade, replacement, transition, or explicit correction. "
                 "9) Set is_historical=true if the fact explicitly describes a past/former state. "
                 "10) Set is_uncertain=true if text uses hedging (maybe, might, allegedly, unconfirmed). "
@@ -1615,7 +1871,11 @@ class GeminiProvider(BaseReasoningProvider):
                         fact.attribute = norm_attr
                         clause_text = fact.raw_clause or (text if len(parsed.facts) == 1 else "")
                         fact.context = (
-                            infer_context_from_text(clause_text, explicit_context=fact.context)
+                            infer_context_from_text(
+                                clause_text,
+                                explicit_context=fact.context,
+                                attribute=fact.attribute,
+                            )
                             if clause_text
                             else (normalize_snake_case(fact.context) or "general")
                         )
@@ -1771,6 +2031,12 @@ class GeminiProvider(BaseReasoningProvider):
                     parsed["context"] = None if norm_ctx in (None, "general") else norm_ctx
 
                 parsed = _align_possessive_subunit_query(cleaned_question, parsed)
+                if (
+                    parsed.get("attribute") == "start_date"
+                    and parsed.get("intent") == "historical"
+                    and not parsed.get("time_reference")
+                ):
+                    parsed["intent"] = "current"
                 parsed["parsing_source"] = f"gemini:{self.model}"
                 return parsed
             except (ValidationError, ValueError, Exception) as exc:
@@ -1819,13 +2085,24 @@ class GeminiProvider(BaseReasoningProvider):
             context = None
 
         attribute: Optional[str] = None
-        attr_search_text = re.sub(r"[\s_]+", " ", lowered)
+        # Mask out subunit entity phrases (e.g. "frontend team") so "frontend" in a team name
+        # does not shadow role/count attributes like "leads" or "developer_count".
+        attr_target_q = re.sub(
+            r"\b(?:the\s+)?[a-z0-9_-]+\s+(?:team|squad|group|unit|division|department)\b",
+            " ",
+            lowered,
+        )
+        attr_search_text = re.sub(r"[\s_]+", " ", attr_target_q)
         query_synonyms = {
             **ATTRIBUTE_SYNONYMS,
             "leads": "project_lead",
             "leading": "project_lead",
             "led by": "project_lead",
             "lead of": "project_lead",
+            "started": "start_date",
+            "launched": "start_date",
+            "founded": "start_date",
+            "how many developers": "developer_count",
         }
         for phrase, norm in sorted(query_synonyms.items(), key=lambda x: len(x[0]), reverse=True):
             if re.search(rf"\b{re.escape(phrase)}\b", attr_search_text):
@@ -1833,6 +2110,8 @@ class GeminiProvider(BaseReasoningProvider):
                 break
         if attribute is None and any(w in lowered for w in ("deploy", "deployed", "region", "where")):
             attribute = "deployment_region"
+        if attribute == "start_date" and intent == "historical" and not time_ref:
+            intent = "current"
 
         # Entity heuristic: look for capitalized phrases or "Server X" / "production server"
         entity: Optional[str] = None
@@ -1842,10 +2121,17 @@ class GeminiProvider(BaseReasoningProvider):
         else:
             # Look for proper nouns not at start-of-question words
             tokens = re.findall(r"\b[A-Z][a-zA-Z0-9_-]*\b", q)
-            stop_caps = {"What", "When", "Where", "Who", "Which", "How", "Does", "Did", "Is", "Was", "Are", "Were", "Tell", "Show", "List", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December", "Python"}
+            stop_caps = {"What", "When", "Where", "Who", "Which", "How", "Does", "Did", "Is", "Was", "Are", "Were", "Tell", "Show", "List", "In", "On", "At", "The", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December", "Python"}
             filtered = [t for t in tokens if t not in stop_caps]
             if filtered:
                 entity = " ".join(filtered[:2]) if len(filtered) >= 2 and f"{filtered[0]} {filtered[1]}" in q else filtered[0]
+            else:
+                m_sub = re.search(
+                    r"\b(?:the\s+)?([a-z0-9_-]+\s+(?:team|squad|group|unit|division|department))\b",
+                    lowered,
+                )
+                if m_sub:
+                    entity = m_sub.group(1).strip()
 
         parsed = {
             "entity": entity,

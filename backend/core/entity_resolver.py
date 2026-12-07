@@ -11,8 +11,12 @@ from backend.storage.memory_repository import MemoryRepository
 
 
 def normalize_entity_key(name: str) -> str:
-    """Normalize punctuation/whitespace/hyphens while preserving distinguishing tokens/numbers/letters."""
-    cleaned = re.sub(r"[\s_\-]+", " ", name.strip().lower())
+    """Normalize possessives/punctuation/whitespace/hyphens while preserving distinguishing tokens/numbers/letters."""
+    cleaned = name.strip().lower().replace("\u2019", "'").replace("\u2018", "'")
+    cleaned = re.sub(r"'s(?=\s|$)", "", cleaned)
+    cleaned = re.sub(r"s'(?=\s|$)", "s", cleaned)
+    cleaned = re.sub(r"'(?=\s|$)", "", cleaned)
+    cleaned = re.sub(r"[\s_\-]+", " ", cleaned)
     cleaned = re.sub(r"[^a-z0-9\s]", "", cleaned)
     return re.sub(r"\s+", " ", cleaned).strip()
 

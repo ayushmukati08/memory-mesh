@@ -4,14 +4,17 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime
+import re
 from typing import List, Optional, Tuple
 
-from backend.core.entity_resolver import EntityResolver
+from backend.core.entity_resolver import EntityResolver, normalize_entity_key
 from backend.core.temporal_engine import TemporalEngine, parse_query_time_range
 from backend.models.memory import MemoryRecord, MemoryStatus
 from backend.providers.gemini_provider import normalize_attribute_name
 from backend.storage.memory_repository import MemoryRepository
 from backend.storage.vector_store import VectorStore
+
+_TIMELESS_EVENT_ATTRIBUTES = frozenset({"start_date"})
 
 
 @dataclass
@@ -133,13 +136,22 @@ class MemoryRetriever:
                 matched_entity_ids[ent.id] = ent_conf
 
         # Also scan all entities whose canonical name or alias appears directly in question
+        q_norm = normalize_entity_key(question)
         q_lower = question.lower()
         for ent in self.repo.list_entities():
-            if ent.canonical_name.lower() in q_lower and ent.id not in matched_entity_ids:
+            ent_norm = normalize_entity_key(ent.canonical_name)
+            if (
+                ent.canonical_name.lower() in q_lower
+                or (ent_norm and re.search(rf"(?<!\w){re.escape(ent_norm)}(?!\w)", q_norm))
+            ) and ent.id not in matched_entity_ids:
                 matched_entity_ids[ent.id] = 0.96
             else:
                 for alias in ent.aliases:
-                    if alias.lower() in q_lower and ent.id not in matched_entity_ids:
+                    alias_norm = normalize_entity_key(alias)
+                    if (
+                        alias.lower() in q_lower
+                        or (alias_norm and re.search(rf"(?<!\w){re.escape(alias_norm)}(?!\w)", q_norm))
+                    ) and ent.id not in matched_entity_ids:
                         matched_entity_ids[ent.id] = 0.92
                         break
 
@@ -157,11 +169,19 @@ class MemoryRetriever:
                     continue
 
             if attribute:
+                from backend.core.answer_generator import _ATTRIBUTE_EQUIVALENCE_GROUPS, _extract_explicit_count
+
                 q_attr_canon = normalize_attribute_name(attribute)
                 m_attr_canon = normalize_attribute_name(mem.attribute)
-                if q_attr_canon and m_attr_canon == q_attr_canon:
+                q_equiv = _ATTRIBUTE_EQUIVALENCE_GROUPS.get(q_attr_canon or "", q_attr_canon)
+                m_equiv = _ATTRIBUTE_EQUIVALENCE_GROUPS.get(m_attr_canon or "", m_attr_canon)
+                if q_attr_canon and (m_attr_canon == q_attr_canon or q_equiv == m_equiv):
                     score += 0.30
                     signals.append("attribute_match")
+                elif q_attr_canon == "developer_count" and m_attr_canon in {"maintainer", "maintainers", "maintenance_team"}:
+                    if _extract_explicit_count(mem.value) is not None:
+                        score += 0.24
+                        signals.append("attribute_explicit_count_match")
                 elif attribute.lower() in mem.attribute.lower() or mem.attribute.lower() in attribute.lower():
                     score += 0.15
                     signals.append("attribute_partial")
@@ -237,13 +257,19 @@ class MemoryRetriever:
                 continue
 
             if intent == "historical":
-                # Prefer historical facts when no specific date was extracted
+                # Prefer historical facts when no specific date was extracted,
+                # while keeping timeless origin attributes like start_date eligible when ACTIVE.
+                m_attr_canon = normalize_attribute_name(mem.attribute)
                 if mem.status == MemoryStatus.HISTORICAL:
                     cand.score += 0.20 + mem.confidence_score * 0.20
                     cand.match_signals.append("historical_status")
                     filtered.append(cand)
                 elif mem.valid_to is not None:
                     cand.score += 0.10 + mem.confidence_score * 0.15
+                    filtered.append(cand)
+                elif m_attr_canon in _TIMELESS_EVENT_ATTRIBUTES and mem.status == MemoryStatus.ACTIVE:
+                    cand.score += 0.15 + mem.confidence_score * 0.15
+                    cand.match_signals.append("timeless_origin_attribute")
                     filtered.append(cand)
                 continue
 
@@ -258,7 +284,7 @@ class MemoryRetriever:
                 filtered.append(cand)
 
         # If historical query with no time_range yielded nothing, fall back to returning all matched records sorted
-        if not filtered and intent == "historical" and candidates:
+        if not filtered and intent == "historical" and time_range is None and candidates:
             filtered = candidates
 
         filtered.sort(key=lambda c: (c.score, c.memory.confidence_score), reverse=True)

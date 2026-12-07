@@ -314,7 +314,7 @@ export function CommandPalette({ open, onClose }) {
         }
         onClose();
       }}
-      className="mm-dialog mx-auto mt-[10dvh] mb-auto w-[min(94dvw,600px)] rounded-[14px] border border-[#32394f] bg-[#12151d] p-0 text-[#f1f4f9] shadow-[0_24px_60px_rgb(0_0_0_/_0.78)]"
+      className="mm-dialog mx-auto mt-[10dvh] mb-auto w-[min(94dvw,600px)] rounded-[14px] border border-[#E9E7E0] bg-[#FFFFFF] p-0 text-[#292927] shadow-[0_20px_50px_rgb(41_41_39_/_0.14)]"
     >
       {open && (
         <div className="flex flex-col max-h-[72dvh]" onKeyDown={handleKeyDown}>
@@ -322,8 +322,8 @@ export function CommandPalette({ open, onClose }) {
             MemoryMesh Command Palette
           </h1>
 
-          <div className="flex items-center gap-2.5 border-b border-[#202534] bg-[#0d0f15] px-4 py-3">
-            <Search className="h-4 w-4 shrink-0 text-[#8a94aa]" aria-hidden="true" />
+          <div className="flex items-center gap-2.5 border-b border-[#EFECE6] bg-[#FAF9F6] px-4 py-3">
+            <Search className="h-4 w-4 shrink-0 text-[#99978F]" aria-hidden="true" />
             <input
               ref={inputRef}
               type="search"
@@ -334,14 +334,14 @@ export function CommandPalette({ open, onClose }) {
                 setActiveIndex(0);
               }}
               placeholder="Jump to view, conversation, entity, or action..."
-              className="flex-1 min-w-0 bg-transparent text-sm text-[#f1f4f9] placeholder:text-[#8a94aa] focus:outline-none"
+              className="flex-1 min-w-0 bg-transparent text-sm text-[#292927] placeholder:text-[#99978F] focus:outline-none"
             />
             <Kbd>Esc</Kbd>
           </div>
 
           <div className="overflow-y-auto p-2 space-y-1">
             {filteredItems.length === 0 ? (
-              <div className="px-4 py-8 text-center text-xs text-[#8a94aa]">
+              <div className="px-4 py-8 text-center text-xs text-[#77766F]">
                 No matching views, conversations, or entities for &ldquo;{query}&rdquo;.
               </div>
             ) : (
@@ -357,35 +357,35 @@ export function CommandPalette({ open, onClose }) {
                         onClick={() => executeItem(item)}
                         className={`w-full flex items-center justify-between gap-3 rounded-[9px] px-3 py-2 text-left transition-colors ${
                           selected
-                            ? "bg-[#5ea2ff]/14 text-[#f1f4f9] border border-[#5ea2ff]/35"
-                            : "text-[#b6c0d4] border border-transparent hover:bg-[#1c212f]"
+                            ? "bg-[#E8F0EC] text-[#292927] border border-[#477B70]/25"
+                            : "text-[#5C5B55] border border-transparent hover:bg-[#F3F2EE]"
                         }`}
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
                           <span
                             className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-[7px] border ${
                               selected
-                                ? "border-[#5ea2ff]/40 bg-[#5ea2ff]/15 text-[#5ea2ff]"
-                                : "border-[#252b3b] bg-[#161a24] text-[#8a94aa]"
+                                ? "border-[#477B70]/35 bg-[#FFFFFF] text-[#477B70]"
+                                : "border-[#E9E7E0] bg-[#FAF9F6] text-[#77766F]"
                             }`}
                           >
                             <Icon className="h-3.5 w-3.5" aria-hidden="true" />
                           </span>
                           <div className="min-w-0">
-                            <div className="text-[13px] font-medium text-[#f1f4f9] truncate">
+                            <div className="text-[13px] font-medium text-[#292927] truncate">
                               {item.label}
                             </div>
-                            <div className="text-[11px] text-[#8a94aa] truncate">
+                            <div className="text-[11px] text-[#77766F] truncate">
                               {item.subtitle}
                             </div>
                           </div>
                         </div>
 
                         <div className="flex items-center gap-2 shrink-0">
-                          <span className="rounded px-1.5 py-0.5 text-[10px] font-medium text-[#8a94aa] bg-[#0b0d13] border border-[#202534]">
+                          <span className="rounded px-1.5 py-0.5 text-[10px] font-medium text-[#77766F] bg-[#F7F6F2] border border-[#E9E7E0]">
                             {item.group}
                           </span>
-                          {selected && <ArrowRight className="h-3.5 w-3.5 text-[#5ea2ff]" aria-hidden="true" />}
+                          {selected && <ArrowRight className="h-3.5 w-3.5 text-[#477B70]" aria-hidden="true" />}
                         </div>
                       </button>
                     </li>
@@ -395,7 +395,7 @@ export function CommandPalette({ open, onClose }) {
             )}
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#202534] bg-[#0d0f15] px-4 py-2 text-[11px] text-[#8a94aa]">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#EFECE6] bg-[#FAF9F6] px-4 py-2 text-[11px] text-[#77766F]">
             <div className="flex items-center gap-3">
               <span className="inline-flex items-center gap-1">
                 <Kbd>↑</Kbd>
