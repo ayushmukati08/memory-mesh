@@ -192,7 +192,7 @@ Software unit and API integration tests verify code invariants separately from b
 
 ## Application Screenshots
 
-Desktop (`1440×900`) captures across all six implemented MemoryMesh views (stored in [`docs/screenshots/`](docs/screenshots/)):
+Desktop PNG captures across all six implemented MemoryMesh views (stored in [`docs/screenshots/`](docs/screenshots/)):
 
 ### Memory Chat (`/chat`)
 ![Memory Chat](docs/screenshots/memory-chat.png)
@@ -406,7 +406,7 @@ memory-mesh/
 ├── scripts/            # Windows PowerShell startup and health verification helpers
 ├── docs/
 │   ├── INITIAL_PROJECT_PROPOSAL.md  # Original SNH-AI-03 design proposal (archived for context)
-│   └── screenshots/                 # Target directory for genuine UI screenshots
+│   └── screenshots/                 # Genuine UI screenshots across all 6 views
 ├── .env.example
 ├── .gitignore
 ├── DEMO_GUIDE.md
